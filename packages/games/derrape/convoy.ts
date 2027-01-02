@@ -4,10 +4,11 @@
 import { addKits, bodyOf, newCareer, readCareer, swap, type Career } from './career.ts';
 import type { Race } from './race.ts';
 import { RIVALS } from './race.ts';
-import { STAGES } from './rally.ts';
+import type { Year } from './maps.ts';
+import { RALLIES } from './rally.ts';
 import type { Say } from './tale.ts';
 import { clamp } from './util.ts';
-import { official, type Mate, type Tour } from './wire.ts';
+import { official, yearOf, type Mate, type Tour } from './wire.ts';
 
 export interface Convoy {
   /** De qué sala es. */
@@ -26,8 +27,8 @@ export function convoyOf(raw: string | null, code: string, tour: Tour, car: stri
   let was: Partial<Convoy> | null = null;
   try { was = JSON.parse(raw ?? 'null') as Partial<Convoy> | null; } catch { /* dañado: se empieza de nuevo */ }
   const own = was?.code === code && Number.isInteger(was.ran) && was.ran! <= tour.ran && tour.ran > 0 ? readCareer(JSON.stringify(was.own ?? null)) : null;
-  const v: Convoy = own ? { code, ran: tour.ran, own, seen: Number.isInteger(was!.seen) ? was!.seen! : -1, last: readLast(was!.last) } : { code, ran: tour.ran, own: newCareer(car), seen: -1, last: null };
-  v.own.stage = Math.min(tour.stage, STAGES.length);
+  const year = yearOf(tour), v: Convoy = own?.year === year ? { code, ran: tour.ran, own, seen: Number.isInteger(was!.seen) ? was!.seen! : -1, last: readLast(was!.last) } : { code, ran: tour.ran, own: newCareer(car, year), seen: -1, last: null };
+  v.own.stage = Math.min(tour.stage, RALLIES[year].stages.length);
   swap(v.own, car);
   return v;
 }
@@ -44,9 +45,9 @@ export function stow(v: Convoy, r: Race, crew: readonly Mate[], me: number, tour
   addKits(v.own, share(place));
   v.last = { won: v.own.kits - had, towed: !place };
   v.ran = tour.ran;
-  v.own.stage = Math.min(tour.stage, STAGES.length);
+  v.own.stage = Math.min(tour.stage, RALLIES[yearOf(tour)].stages.length);
 }
 /** Lo que se dice de una etapa sin nombrar a quien no corre ni contar ocho carros cuando no son ocho. */
 const fits = (text: string, names: readonly string[]): boolean => !RIVALS.some((v) => !names.includes(v.name) && text.includes(v.name)) && (names.length === 8 || !/\bocho (carros|motores)/i.test(text));
-export const openWith = (stage: number, names: readonly string[]): Say[] => (STAGES[stage]?.open ?? []).filter(([, text]) => fits(text, names));
-export const briefWith = (stage: number, names: readonly string[]): string => (STAGES[stage]?.brief.match(/[^.]+\.( |$)/g) ?? []).filter((s) => fits(s, names)).join('').trim();
+export const openWith = (stage: number, names: readonly string[], year: Year = 2026): Say[] => (RALLIES[year].stages[stage]?.open ?? []).filter(([, text]) => fits(text, names));
+export const briefWith = (stage: number, names: readonly string[], year: Year = 2026): string => (RALLIES[year].stages[stage]?.brief.match(/[^.]+\.( |$)/g) ?? []).filter((s) => fits(s, names)).join('').trim();

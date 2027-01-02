@@ -609,7 +609,7 @@ export class Stage {
 
     axes(c, M);
     // De noche, una luz suave detrás de la cámara para que el carro propio se lea siempre.
-    if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13 });
+    if (mood.head) lights.push({ p: [c.x - M[6]! * 4.5, c.y + 3.6, c.z - M[8]! * 4.5], c: [2.6, 2.7, 3.1], reach: 13, bare: true });
     const k = tv ? 0 : this.shake * this.shake * (this.calm ? 0.35 : 1), g = tv || me.finish || shop || this.home || r.time < -0.7 && !this.seated ? 0 : this.gaze, yaw = this.yaw + g + shaky(time, 1) * k * 0.05, cos = Math.cos(yaw), sin = Math.sin(yaw), hood = cab || (!tv && this.view === 'capo' && r.time >= -0.7 && !me.finish && !shop && !this.home), F = cab ? this.head.f : ([M[6], M[7], M[8]] as V3), U = cab ? this.head.u : ([M[3], M[4], M[5]] as V3);
     // Hacia dónde se mira sin despegarse del carro: el frente girado alrededor de su techo.
     const cg = Math.cos(g), sg = Math.sin(g), side: V3 = [U[1] * F[2] - U[2] * F[1], U[2] * F[0] - U[0] * F[2], U[0] * F[1] - U[1] * F[0]], see: V3 = [F[0] * cg + side[0] * sg, F[1] * cg + side[1] * sg, F[2] * cg + side[2] * sg];

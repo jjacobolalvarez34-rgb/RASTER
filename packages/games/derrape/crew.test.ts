@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapById, RALLY_IDS } from './maps.ts';
 import { autopilot, due, hear, mine, newRace, RIVALS, stepRace, tickRace, type Race } from './race.ts';
-import { STAGES, taleWith } from './rally.ts';
+import { rallies, STAGES, taleWith } from './rally.ts';
 import { Room, type Peer } from './room.ts';
 import { buildTrack } from './track.ts';
 import { buildTrek } from './trek.ts';
@@ -132,7 +132,7 @@ describe('DAKART con amigos: rivales de la máquina', () => {
 });
 
 describe('DAKART con amigos: el rally', () => {
-  it('la sala y el rally tienen las mismas etapas', () => { expect(STAGES.map((s) => s.map)).toEqual([...RALLY_IDS]); });
+  it('la sala y el rally tienen las mismas etapas', () => { expect(STAGES.map((s) => s.map)).toEqual([...RALLY_IDS[2026]]); });
   it('las etapas van en orden, los tiempos se suman y quien no llega queda atrás', () => {
     const { say, run, clock, sala, peers } = open(2), stage = (a: number, b: number | null): void => {
       run(); clock.t += a * 1000; say(0, { t: 'llego', time: a });
@@ -181,13 +181,38 @@ describe('DAKART con amigos: el rally', () => {
     expect(room.enter(later, hello('viejo2', { rally: undefined }), false)).toBeNull();
     expect(later.last('error').why).toBe('version');
   });
+  it('el rally de 2027 se corre si todos lo traen: con sus etapas, sus tiempos y su final', () => {
+    const { room, clock } = open(0), both = { years: [2026, 2027] }, host = new Fake(), old = new Fake(), ana = new Fake();
+    const one = room.enter(host, hello('dueno', both), true)!, id = room.enter(old, hello('viejo'), false)!;
+    const send = (who: number, m: object): void => room.message(who, JSON.stringify(m)), now = (): Extract<FromRoom, { t: 'sala' }> => host.last('sala');
+    const plan = (rally: number | null): void => send(one, { t: 'plan', map: 'costa', level: 'normal', rally, year: 2027 });
+    plan(0);
+    expect(now().can).not.toContain('rally27');
+    expect(now().rally).toBeUndefined();
+    room.leave(id, undefined, true);
+    const two = room.enter(ana, hello('ana', both), false)!;
+    plan(9);
+    expect(now()).toMatchObject({ map: 'arabia10', rally: { stage: 9, ran: 0, year: 2027 } });
+    expect(room.enter(new Fake(), hello('otro'), false)).toBeNull();
+    send(one, { t: 'arranca' });
+    expect(ana.last('arranca')).toMatchObject({ map: 'arabia10', stage: 9, year: 2027 });
+    for (const q of [one, two]) send(q, { t: 'listo' });
+    clock.t += 4200 + 100_000;
+    for (const q of [one, two]) send(q, { t: 'llego', time: 100 });
+    expect(now().rally).toEqual({ stage: 10, ran: 1, year: 2027 });
+    send(one, { t: 'arranca' });
+    expect(now().phase).toBe('espera');
+    plan(null);
+    expect(now().rally).toBeUndefined();
+    expect(now().map).toBe('costa');
+  });
   it('con amigos nadie nombra a un rival que no corre, y siempre queda qué decir', () => {
-    for (let n = 0; n < STAGES.length; n++) for (const names of [[], RIVALS.slice(0, 2).map((v) => v.name), RIVALS.map((v) => v.name)]) {
-      const said = taleWith(n, names)!.cues.flatMap((c) => c.say ?? []), gone = RIVALS.map((v) => v.name).filter((q) => !names.includes(q));
-      expect(said.length, `etapa ${n + 1}`).toBeGreaterThan(5);
+    for (const { year, stages } of rallies()) for (let n = 0; n < stages.length; n++) for (const names of [[], RIVALS.slice(0, 2).map((v) => v.name), RIVALS.map((v) => v.name)]) {
+      const said = taleWith(n, names, year)!.cues.flatMap((c) => c.say ?? []), gone = RIVALS.map((v) => v.name).filter((q) => !names.includes(q));
+      expect(said.length, `${year}, etapa ${n + 1}`).toBeGreaterThan(5);
       for (const [who, text] of said) for (const g of gone) expect(`${who}: ${text}`).not.toContain(g);
     }
-    expect(taleWith(14, [])).toBeNull();
+    expect([taleWith(14, []), taleWith(10, [], 2027)]).toEqual([null, null]);
   });
   it('en la etapa hablan por la ruta y se puede reparar en plena vía', () => {
     const track = buildTrek('rally1'), r = newRace({ map: 'rally1', car: 'toro', level: 'normal', seed: 5, track, crew: [{ id: 1, name: 'Ana', car: 'toro', paint: 0 }, { id: 2, name: 'Beto', car: 'toro', paint: 1 }], me: 1, tale: taleWith(0, [])! });

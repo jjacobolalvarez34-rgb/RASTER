@@ -1,25 +1,10 @@
-// DAKART: las tierras del rally (D-153, D-158). Catorce mundos de ocho kilómetros: tres parten de las tierras de la
+// DAKART: las tierras del Rally 2026 (D-153, D-158). Las de 2027 están en arabia-lands.ts. Catorce mundos de ocho kilómetros: tres parten de las tierras de la
 // Travesía y once tienen su propia forma. Cada una se arma con dos ideas: por dónde se puede pasar y qué se ve desde ahí.
 
-import { dunes, LANDS, LOW, ridge, SIDE, swell, type Hill, type Land, type Raw } from './lands.ts';
-import type { PropKind } from './maps.ts';
+import { ARABIA } from './arabia-lands.ts';
+import { base, paint, rim, steps, veil, wood } from './land-kit.ts';
+import { dunes, LANDS, ridge, SIDE, swell, type Hill, type Land, type Raw } from './lands.ts';
 import { fbm, lerp, noise, rng, smooth } from './util.ts';
-
-const HALF = SIDE / 2;
-/** Recorre el terreno a ocho metros por punto. `at` devuelve altura, tierra suelta, costra y monte. */
-function paint(at: (x: number, z: number) => readonly [number, number, number, number]): Raw {
-  const h = new Float32Array(LOW * LOW), k = new Float32Array(LOW * LOW * 3);
-  for (let gz = 0, c = 0; gz < LOW; gz++) for (let gx = 0; gx < LOW; gx++, c++) {
-    const [y, a, b, d] = at(gx * 8 - HALF, gz * 8 - HALF);
-    h[c] = y; k[c * 3] = a; k[c * 3 + 1] = b; k[c * 3 + 2] = d;
-  }
-  return { h, k };
-}
-/** Cuánto se está en el borde del mapa, que se cierra con montaña. */
-const rim = (x: number, z: number, from = 0.44): number => smooth(from, 0.5, Math.max(Math.abs(x), Math.abs(z)) / SIDE);
-/** Capas duras que aguantan y blandas que ceden: deja escalones de `size` metros. */
-const steps = (q: number, size: number, k: number): number => { const f = q / size - Math.floor(q / size); return lerp(q, (Math.floor(q / size) + smooth(0.3, 0.8, f)) * size, k); };
-const veil = (x: number, z: number, size: number, seed: number, a: number, b: number, n = 3): number => smooth(a, b, fbm(x / size, z / size, seed, n));
 
 /** Garganta: una meseta partida por cañones que se encuentran. El fondo es ancho y va por donde el ruido cambia de signo. */
 function roughGorge(seed: number): Raw {
@@ -162,20 +147,9 @@ function roughEnd(seed: number): Raw {
   });
 }
 
-type Sow = Land['sow'];
-/** Un bosque: `trees` es qué parte de los puntos lleva árbol, y `mix` cuáles, de más a menos. */
-const wood = (trees: number, mix: readonly [PropKind, number, number, number][]): Sow => (dice, grow, steep, _sand, salt) => {
-  if (salt > 0.35 || steep > 0.85 || dice > trees) return null;
-  let q = dice / trees;
-  for (const [kind, part, size, more] of mix) { if (q < part) return [kind, size + grow * more]; q -= part; }
-  return null;
-};
-const none = (): Hill[] => [];
 const [SHORE, PEAKS, COAST] = LANDS as [Land, Land, Land];
-/** Lo que comparten las tierras con forma propia. */
-const base = { names: [] as readonly string[], zone: (): [number, number, number, number] => [-3100, -3100, 3100, 3100], hills: none, sea: false, ease: (): number => 0.13, grade: 0.38, drops: 60000 };
-/** Las etapas del rally (D-153). Cada una es su propio mundo: no salen en el menú de la Travesía. */
-export const RALLY_LANDS: readonly Land[] = [
+/** Las etapas del Rally 2026 (D-153). Cada una es su propio mundo: no salen en el menú de la Travesía. */
+const OLD_LANDS: readonly Land[] = [
   {
     ...SHORE, id: 'rally1', name: 'Noche de sal', place: 'Etapa 1. De noche, del mar al campamento de San Brandón arriba.', seed: 23, look: 'travesia', town: { at: 3, long: 150 },
     stops: [
@@ -340,4 +314,6 @@ export const RALLY_LANDS: readonly Land[] = [
     ],
   },
 ];
+/** Las de los dos rallys. */
+export const RALLY_LANDS: readonly Land[] = [...OLD_LANDS, ...ARABIA];
 export const landById = (id: string): Land => [...LANDS, ...RALLY_LANDS].find((l) => l.id === id) ?? LANDS[0]!;

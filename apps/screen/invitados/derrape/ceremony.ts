@@ -2,11 +2,11 @@
 // cada rival junto a su carro, el podio de la tabla general, Doña Berta y el cierre. Se graba en vivo dentro del juego, con
 // los carros como llegaron. Lo que dicen los rivales y Berta ya estaba grabado; lo que falta por grabar sale en letras.
 
-import { DAYS, table, type Career } from '../../../../packages/games/derrape/career.ts';
+import { daysOf, table, type Career } from '../../../../packages/games/derrape/career.ts';
 import { carById } from '../../../../packages/games/derrape/cars.ts';
 import { countryById, flagSvg } from '../../../../packages/games/derrape/flags.ts';
 import { park, type Race } from '../../../../packages/games/derrape/race.ts';
-import { airtime, talksOf, voiceOf, type Talk } from '../../../../packages/games/derrape/rally.ts';
+import { airtime, RALLIES, talksOf, voiceOf, type Talk } from '../../../../packages/games/derrape/rally.ts';
 import { gridHeight } from '../../../../packages/games/derrape/track.ts';
 import { clamp, smooth } from '../../../../packages/games/derrape/util.ts';
 import type { Tv } from './broadcast.ts';
@@ -30,19 +30,19 @@ export const topThree = (r: Race, c: Career): number[] => table(c).map((q) => se
 const lastWord = (t: Talk): number => (t.who === 'Nadia Vela' ? 1 : 0);
 
 export function program(r: Race, c: Career): Beat[] {
-  const talks = talksOf(c), name = (n: number): string => r.racers[n]!.name, top = topThree(r, c), mine = table(c).findIndex((q) => q.name === 'yo') + 1;
+  const talks = talksOf(c), says = RALLIES[c.year].says, name = (n: number): string => r.racers[n]!.name, top = topThree(r, c), mine = table(c).findIndex((q) => q.name === 'yo') + 1;
   const beat = (scene: Moment, least: number, say: Words[], more: Partial<Beat> = {}): Beat => ({ scene, shot: 0, who: 0, say, ...more, seconds: Math.max(least, sum(say) + 0.6) });
   const people = talks.filter((t) => seat(r, t.who) > 0).sort((a, b) => lastWord(a) - lastWord(b));
   const call = (place: number): Words[] => {
     const n = top[place - 1]!, me = !n;
     if (place === 3) return [said('chucho', 'Y ahora sí, al podio.'), said('chucho', me ? '¡En el tercer lugar, tú!' : `En el tercer lugar, ${name(n)}.`)];
     if (place === 2) return [said('chucho', me ? '¡En el segundo, tú!' : `En el segundo, ${name(n)}.`)];
-    return [said('chucho', 'Y quien gana el DAKART, después de catorce etapas…'), said('chucho', me ? `¡Eres tú, con el ${carById(c.car).name}!` : `¡${name(n)}!`), ...(mine > 3 ? [said('marisol', `Y hay que decirlo: llegaste de ${mine}.º. De todos los que han salido, casi nadie llega.`)] : [])];
+    return [said('chucho', says.winner), said('chucho', me ? `¡Eres tú, con el ${carById(c.car).name}!` : `¡${name(n)}!`), ...(mine > 3 ? [said('marisol', `Y hay que decirlo: llegaste de ${mine}.º. De todos los que han salido, casi nadie llega.`)] : [])];
   };
   const berta = talks.find((t) => t.who === 'berta');
   return [
-    beat('playa', 7, [said('chucho', 'Ocho salieron de la primera playa y ocho llegaron a la última.')]),
-    beat('cuentas', 9, [said('marisol', 'Catorce etapas. Por todo esto pasaste.')]),
+    beat('playa', 7, [said('chucho', says.beach)]),
+    beat('cuentas', 9, [said('marisol', says.sum)]),
     ...people.map((t, shot) => beat('gente', 4, t.lines.map((l) => said(t.who, l)), { shot, who: seat(r, t.who) })),
     ...[3, 2, 1].filter((p) => top.length >= p).map((place, shot) => beat('podio', place === 1 ? 11 : 5, call(place), { shot, place, who: top[place - 1]! })),
     ...(berta ? [beat('berta', 6, berta.lines.map((l) => said('berta', l)))] : []),
@@ -115,11 +115,11 @@ export class Ceremony {
     b.id = 'opening';
     b.className = 'gala';
     b.dataset.testid = 'derrape-premiacion';
-    b.innerHTML = '<div class="op-title" data-k="title"><b data-k="place">La última playa</b><span data-k="sub">Se acabó el rally</span></div><div class="op-sum" data-k="sum"></div><div class="op-card" data-k="card"><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-step" data-k="step"><b data-k="nth"></b><p><strong data-k="who"></strong><span data-k="what"></span></p></div><div class="op-end" data-k="end"></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>';
+    b.innerHTML = `<div class="op-title" data-k="title"><b data-k="place">${RALLIES[c.year].end.camp}</b><span data-k="sub">Se acabó el ${RALLIES[c.year].name}</span></div><div class="op-sum" data-k="sum"></div><div class="op-card" data-k="card"><i data-k="flag"></i><p><strong data-k="name"></strong><span data-k="car"></span></p></div><div class="op-step" data-k="step"><b data-k="nth"></b><p><strong data-k="who"></strong><span data-k="what"></span></p></div><div class="op-end" data-k="end"></div><div class="op-talk" data-k="talk" hidden><b data-k="host"></b><span data-k="text"></span></div><div class="op-black" data-k="black"></div><span class="op-skip" data-k="skip"></span>`;
     this.el = Object.fromEntries([...b.querySelectorAll<HTMLElement>('[data-k]')].map((e) => [e.dataset.k!, e])) as Ceremony['el'];
     const fact = (n: string, v: string): string => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
-    this.el.sum.innerHTML = `<h2>Tus ${DAYS} etapas</h2><ol>${c.places.map((p, i) => `<li data-p="${Math.min(p, 4)}" style="--i:${i}"><small>${i + 1}</small><b>${p}.º</b></li>`).join('')}</ol><dl>${fact('En la general', `${t.place}.º`)}${fact('Tiempo total', longTime(t.time))}${fact('Etapas ganadas', String(t.won))}${fact('Rivales que ayudaste', String(t.helped))}${fact('Carros que usaste', String(t.cars))}</dl>`;
-    this.el.end.innerHTML = `${dakartLogo()}<p>${t.place === 1 ? 'Ganaste el rally' : `${t.place}.º en la general`}</p><span>Un juego de Mamut Herd</span>`;
+    this.el.sum.innerHTML = `<h2>Tus ${daysOf(c)} etapas</h2><ol>${c.places.map((p, i) => `<li data-p="${Math.min(p, 4)}" style="--i:${i}"><small>${i + 1}</small><b>${p}.º</b></li>`).join('')}</ol><dl>${fact('En la general', `${t.place}.º`)}${fact('Tiempo total', longTime(t.time))}${fact('Etapas ganadas', String(t.won))}${fact('Rivales que ayudaste', String(t.helped))}${fact('Carros que usaste', String(t.cars))}</dl>`;
+    this.el.end.innerHTML = `${dakartLogo()}<p>${t.place === 1 ? `Ganaste el ${RALLIES[c.year].name}` : `${t.place}.º en la general`}</p><span>Un juego de Mamut Herd</span>`;
     document.body.append(b);
     document.body.classList.add('opening');
     this.enter();

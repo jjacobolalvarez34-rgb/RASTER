@@ -1,5 +1,6 @@
 // DAKART: la luz de cada mapa. Hora del día, cielo, niebla, clima y colores de la tierra.
 
+import type { Walls } from './arabia-models.ts';
 import { hex, type Layer } from './mesh.ts';
 import type { V3 } from './gl.ts';
 
@@ -37,6 +38,8 @@ export interface Mood {
   leaf: V3;
   /** Los árboles de hoja ancha son de copa redonda, y de estos colores: de la hoja en sombra a la que le da el sol. */
   crown?: [V3, V3];
+  /** De qué son las casas de sus pueblos. Sin esto, las de San Brandón. */
+  walls?: Walls;
 }
 
 const s = (h: string, k = 1): V3 => hex(h).map((v) => v * k) as V3;
@@ -192,6 +195,52 @@ MOODS.rally14 = {
   mist: [0.00042, 0.0036, 0.26], shafts: [0.006, 0.05], clouds: [0.36, 1.35, 0.8, 0.05], ridgeCol: s('#94808a'),
   land: { color: s('#8f8a48'), layer: 'pasto', steep: s('#7a6a54'), steepLayer: 'roca' }, look: [0.84, 1.12, 1.14, 0.34], tint: [1.03, 1, 0.96],
   water: { color: s('#3a8a9a'), deep: s('#0c3a58') }, dust: s('#d6b88c'), leaf: s('#8c8a48'),
+};
+
+/** Las etapas del Rally 2027 (D-210). Cada una, a la hora en que ese lugar se ve mejor. */
+MOODS.arabia1 = {
+  ...MOODS.travesia!, sun: [58, 27], sunCol: s('#ffe2ba', 2.5), top: s('#2b74b4', 0.95), mid: s('#cfe0e4', 0.88), low: s('#a88a76', 0.62), fog: s('#dccfc4', 0.66),
+  mist: [0.0003, 0.0036, 0.16], shafts: [0.005, 0.05], clouds: [0.16, 1.3, 0.5, 0], ridgeCol: s('#a88c8c'), rain: undefined, look: [0.72, 1.13, 1.14, 0.32], tint: [1.01, 1, 0.99],
+  water: { color: s('#35b3ab'), deep: s('#0a4a72') }, dust: s('#dcc6a8'), leaf: s('#5f7a3a'), land: { color: s('#a89078'), layer: 'arena', steep: s('#8c7268'), steepLayer: 'roca' }, walls: 'coral',
+};
+MOODS.arabia2 = {
+  ...MOODS.travesia!, sun: [-58, 28], sunCol: s('#ffd8a4', 2.6), top: s('#2f6ab4', 0.95), mid: s('#e0cdbc', 0.86), low: s('#a8583a', 0.65), fog: s('#e0a888', 0.62),
+  mist: [0.00028, 0.0026, 0.16], shafts: [0.006, 0.04], clouds: [0.14, 1.3, 0.4, 0], ridgeCol: s('#a86854'), look: [0.8, 1.13, 1.02, 0.33], tint: [1.03, 1, 0.97], dust: s('#dc8c5c'), leaf: s('#76803e'), land: { color: s('#a85a38'), layer: 'arena', steep: s('#7c3c28'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia3 = {
+  ...MOODS.travesia!, sun: [72, 15], sunCol: s('#ffc890', 2.7), top: s('#3a6cb0', 0.9), mid: s('#f4d8b4', 0.84), low: s('#a87048', 0.65), fog: s('#ecc49a', 0.64),
+  mist: [0.0005, 0.0055, 0.3], shafts: [0.01, 0.04], clouds: [0.3, 1.35, 0.4, 0], ridgeCol: s('#b4896a'), look: [0.76, 1.13, 1.08, 0.34], tint: [1.04, 1, 0.95], dust: s('#e0b07c'), leaf: s('#5c7a34'), land: { color: s('#b88a5c'), layer: 'arena', steep: s('#a87448'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia4 = {
+  ...MOODS.travesia!, sun: [18, 58], sunCol: s('#fff4e0', 2.5), top: s('#2a62b0', 0.95), mid: s('#b4cae0', 0.88), low: s('#5c5452', 0.65), fog: s('#b4b8c0', 0.6),
+  mist: [0.00016, 0.0016, 0.08], shafts: [0.003, 0.05], clouds: [0.34, 1.4, 0.6, 0], ridgeCol: s('#6c6a74'), land: { color: s('#3a3637'), layer: 'roca', steep: s('#332f31'), steepLayer: 'roca' },
+  rain: undefined, look: [0.84, 1.15, 1.08, 0.32], tint: [1, 1, 1.01], dust: s('#a89c90'), leaf: s('#77793f'), walls: 'barro',
+};
+MOODS.arabia5 = {
+  ...MOODS.duna!, sun: [-66, 17], sunCol: s('#ffb87c', 2.7), top: s('#3560a4', 0.9), mid: s('#f2c8a0', 0.84), low: s('#b0603c', 0.65), fog: s('#e8ac80', 0.62),
+  mist: [0.00022, 0.0014, 0.26], clouds: [0.2, 1.3, 0.4, 0], ridgeCol: s('#b07458'), water: undefined, look: [0.76, 1.13, 1.05, 0.34], tint: [1.04, 0.99, 0.95], dust: s('#e49a64'), leaf: s('#5f7a34'), land: { color: s('#b86a40'), layer: 'arena', steep: s('#84543c'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia6 = {
+  ...MOODS.travesia!, sun: [-96, 12], sunCol: s('#ffb47c', 2.6), top: s('#40609c', 0.85), mid: s('#ffcfa0', 0.82), low: s('#a8825c', 0.62), fog: s('#ecbc90', 0.62),
+  mist: [0.00046, 0.0042, 0.3], shafts: [0.008, 0.045], clouds: [0.34, 1.35, 0.5, 0.05], ridgeCol: s('#a08478'), look: [0.72, 1.13, 1.08, 0.35], tint: [1.03, 1, 0.96], dust: s('#e4c698'), leaf: s('#76803c'), land: { color: s('#bc9c74'), layer: 'arena', steep: s('#a88c68'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia7 = {
+  ...MOODS.duna!, sun: [40, 36], sunCol: s('#ffdca8', 2.5), top: s('#2f68b0', 0.95), mid: s('#dcd4c4', 0.9), low: s('#c08c58', 0.62), fog: s('#e0c49c', 0.66),
+  mist: [0.00016, 0.0012, 0.14], clouds: [0.05, 1.2, 0.4, 0], ridgeCol: s('#c0946c'), water: undefined, look: [0.68, 1.14, 1.08, 0.33], tint: [1.03, 1, 0.96], dust: s('#eabc84'), leaf: s('#8a8450'), land: { color: s('#c89058'), layer: 'arena', steep: s('#9c7a58'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia8 = {
+  ...MOODS.travesia!, sun: [34, 36], sunCol: s('#b4c4f0', 0.66), top: s('#060a1c', 0.95), mid: s('#1f2a50', 0.62), low: s('#201a20', 0.7), fog: s('#181e38', 0.34),
+  mist: [0.0005, 0.003, 0.1], shafts: [0.004, 0.05], clouds: [0.06, 0.5, 0.4, 1.55], ridgeCol: s('#10142a'), rain: undefined, head: true, look: [1.5, 1.1, 1.06, 0.4], tint: [0.98, 0.99, 1.05], dust: s('#8c6c54'), leaf: s('#56603a'), land: { color: s('#8c6a4e'), layer: 'arena', steep: s('#74503e'), steepLayer: 'roca' }, walls: 'barro',
+};
+MOODS.arabia9 = {
+  ...MOODS.travesia!, sun: [50, 32], sunCol: s('#fff0cc', 1.9), top: s('#5688ac', 0.88), mid: s('#c8d8d8', 0.84), low: s('#50644a', 0.66), fog: s('#b8c8c4', 0.64),
+  mist: [0.00085, 0.0062, 0.14], shafts: [0.012, 0.035], clouds: [0.64, 1.25, 0.8, 0], ridge: [0.06, 0.85, 0.4, 0], ridgeCol: s('#5f7c70'),
+  land: { color: s('#566e34'), layer: 'pasto', steep: s('#5f564c'), steepLayer: 'roca' }, wet: 0.35, rain: 'lluvia', look: [0.86, 1.12, 1.04, 0.35], tint: [1, 1, 1], dust: s('#86664a'), leaf: s('#40602e'), walls: 'piedra',
+};
+MOODS.arabia10 = {
+  ...MOODS.travesia!, sun: [78, 9], sunCol: s('#ffb884', 2.6), top: s('#36609e', 0.88), mid: s('#ffcba0', 0.82), low: s('#8a6a58', 0.62), fog: s('#f0c09c', 0.62),
+  mist: [0.00022, 0.0036, 0.3], shafts: [0.006, 0.05], clouds: [0.3, 1.3, 0.6, 0.05], ridgeCol: s('#8c7688'), rain: undefined, look: [0.78, 1.13, 1.02, 0.34], tint: [1.03, 1, 0.97],
+  water: { color: s('#3a9ca0'), deep: s('#0c3c5e') }, dust: s('#dcb488'), leaf: s('#5f7a38'), land: { color: s('#a08060'), layer: 'arena', steep: s('#5c4a40'), steepLayer: 'roca' }, walls: 'coral',
 };
 
 /** De qué color se pone el cielo con cada tormenta. */

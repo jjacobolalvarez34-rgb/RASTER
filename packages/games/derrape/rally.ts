@@ -1,7 +1,10 @@
-// DAKART: el guion del rally (D-153): qué se dice, qué hace cada rival en cada etapa, qué se conversa en el campamento y
-// qué carrera extra hay antes de salir. Todo es dato: para escribir otra etapa se agrega un elemento a STAGES.
+// DAKART: el guion de los rallys (D-153, D-210): qué se dice, qué hace cada rival en cada etapa, qué se conversa en el
+// campamento y qué carrera extra hay antes de salir. Todo es dato: para escribir otra etapa se agrega un elemento a la
+// lista del suyo. Aquí están las tres primeras del Rally 2026; las demás, en rally-acts.ts, y el Rally 2027, en rally-2027.ts.
 
 import { standing, type Career } from './career.ts';
+import { YEARS, type Year } from './maps.ts';
+import { END27, SAYS27, STAGES27 } from './rally-2027.ts';
 import { END, LATER } from './rally-acts.ts';
 import { RIVALS } from './race.ts';
 import { newTale, type Cue, type Role, type Say, type Speaker, type Tale } from './tale.ts';
@@ -11,6 +14,7 @@ export const VOICES: Record<string, { name: string; from: string }> = {
   chucho: { name: 'Chucho Ibáñez', from: 'Transmisión' },
   marisol: { name: 'Marisol Duarte', from: 'Transmisión' },
   berta: { name: 'Doña Berta', from: 'Tu equipo' },
+  salma: { name: 'Salma Al-Yohani', from: 'Guía de la ruta' },
 };
 export const voiceOf = (who: Speaker): { name: string; from: string } => VOICES[who] ?? { name: who, from: 'Radio abierta' };
 
@@ -27,6 +31,8 @@ export interface Stage {
   talks: readonly Talk[];
   /** Pista de la carrera extra que se corre antes de salir. */
   extra?: { map: string; why: string };
+  /** Etapa maratón: se duerme lejos del camión. No hay taller, ni puesta a punto, ni otro carro: se sale como se llegó. */
+  alone?: boolean;
 }
 
 export const STAGES: readonly Stage[] = [
@@ -129,12 +135,36 @@ export const STAGES: readonly Stage[] = [
   },
   ...LATER,
 ];
-type Camp = Omit<Stage, 'map' | 'roles' | 'cues' | 'open'>;
-export const stageOf = (c: Career): Stage | null => STAGES[c.stage] ?? null;
+export type Camp = Omit<Stage, 'map' | 'roles' | 'cues' | 'open'>;
+/** Un rally completo (D-210). */
+export interface Rally {
+  year: Year;
+  name: string;
+  /** Dónde se corre y de qué se trata, para el menú. */
+  about: string;
+  stages: readonly Stage[];
+  /** El campamento de después de la última. */
+  end: Omit<Camp, 'brief'>;
+  /** Cómo se dice cuántas etapas son, y con qué se cierra. */
+  count: string; close: string;
+  /** Lo que dice la cabina en la premiación, antes de nombrar a nadie. */
+  says: { beach: string; sum: string; winner: string };
+}
+export const RALLIES: Record<Year, Rally> = {
+  2026: {
+    year: 2026, name: 'Rally 2026', about: 'Catorce etapas de mar a mar, por páramos, cañones, selva y hielo.', stages: STAGES, end: END, count: 'catorce', close: 'No hay más tierra después de esta playa.',
+    says: { beach: 'Ocho salieron de la primera playa y ocho llegaron a la última.', sum: 'Catorce etapas. Por todo esto pasaste.', winner: 'Y quien gana el DAKART, después de catorce etapas…' },
+  },
+  2027: { year: 2027, name: 'Rally 2027', about: 'Diez etapas por Arabia: del mar Rojo a las dunas más grandes del mundo, y de vuelta al mar.', stages: STAGES27, end: END27, count: 'diez', close: 'Del mar Rojo saliste y al mar Rojo volviste.', says: SAYS27 },
+};
+export const rallies = (): Rally[] => YEARS.map((y) => RALLIES[y]);
+/** De qué rally es una etapa, por su mapa. */
+export const rallyOf = (map: string): Rally | undefined => rallies().find((r) => r.stages.some((s) => s.map === map));
+export const stageOf = (c: Career): Stage | null => RALLIES[c.year].stages[c.stage] ?? null;
 /** El campamento de ahora. Después de la última etapa, la playa, con lo que se logró. */
 export function campOf(c: Career): Camp {
-  const s = stageOf(c), n = standing(c), wins = c.places.filter((p) => p === 1).length;
-  return s ?? { ...END, brief: `${n === 1 ? 'Ganaste el rally' : n <= 3 ? `Terminaste el rally de ${n}.º, en el podio` : `Terminaste el rally de ${n}.º`}: catorce etapas${wins ? `, ${wins === 1 ? 'una ganada' : `${wins} ganadas`}` : ''}${Object.keys(c.parked).length ? '' : ', con un solo carro'}. No hay más tierra después de esta playa.` };
+  const s = stageOf(c), r = RALLIES[c.year], n = standing(c), wins = c.places.filter((p) => p === 1).length;
+  return s ?? { ...r.end, brief: `${n === 1 ? 'Ganaste el rally' : n <= 3 ? `Terminaste el rally de ${n}.º, en el podio` : `Terminaste el rally de ${n}.º`}: ${r.count} etapas${wins ? `, ${wins === 1 ? 'una ganada' : `${wins} ganadas`}` : ''}${Object.keys(c.parked).length ? '' : ', con un solo carro'}. ${r.close}` };
 }
 /** Lo que la historia recuerda, más cómo va en la tabla. */
 export const marksOf = (c: Career): Set<string> => new Set([...c.flags, ...(c.stage && standing(c) === 1 ? ['va primero'] : [])]);
@@ -144,8 +174,8 @@ export const extraOf = (c: Career): Stage['extra'] => (c.extras.includes(c.stage
 /** El guion de la etapa que sigue, con lo que la historia ya recuerda. */
 export function taleOf(c: Career): Tale { const s = stageOf(c)!; return newTale(s.cues, s.roles, c.flags, c.kits); }
 /** El guion de una etapa para correrla con amigos: quedan la ruta, el cielo y las voces. Sale lo que depende de los rivales de la historia o de lo hecho en otras etapas, y lo que nombra a quien no está corriendo. */
-export function taleWith(stage: number, names: readonly string[]): Tale | null {
-  const s = STAGES[stage];
+export function taleWith(stage: number, names: readonly string[], year: Year = 2026): Tale | null {
+  const s = RALLIES[year].stages[stage];
   if (!s) return null;
   const gone = RIVALS.map((v) => v.name).filter((n) => !names.includes(n)), here = (l: Say): boolean => !gone.some((n) => l[0] === n || l[1].includes(n));
   const cues = s.cues.flatMap((c): Cue[] => {

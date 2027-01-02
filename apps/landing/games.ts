@@ -35,11 +35,11 @@ export interface Game {
 export const GAMES: readonly Game[] = [
   {
     id: 'dakart', name: 'DAKART', logo: dakartLogo(), icon: 'docs/marca/dakart/icono.svg', theme: '#1a1210', title: 'DAKART: rally del desierto para jugar en el navegador', genre: 'Carreras de rally', players: [1, 20],
-    description: 'DAKART es un juego de rally del desierto, gratis en el navegador. Mundo abierto, ruta libre, catorce etapas y tu carrera transmitida en vivo como en televisión.',
+    description: 'DAKART es un juego de rally del desierto, gratis en el navegador. Mundo abierto, ruta libre, dos rallys por etapas y tu carrera en vivo, como en televisión.',
     line: 'Rally del desierto. Nadie te dice por dónde ir, y la carrera sale en vivo.',
     facts: [['Se juega', 'Solo o con hasta 20 amigos en línea; de 2 a 4 en el mismo computador'], ['Con', 'Teclado o control de Xbox, PlayStation o Switch'], ['Estado', 'Beta, gratis']],
     body: [
-      { h: 'La ruta la escoges tú', alt: 'Dos carros de rally por un valle de arena entre paredes de roca, cada uno por su lado', p: ['En las etapas abiertas hay un mundo de 8 por 8 kilómetros, una brújula y una carta de papel con relieve. Entre la salida y la meta hay cinco hitos. Por dónde llegas a cada uno es cosa tuya.', 'El rally tiene catorce etapas: salinas de noche, páramo, cañones, selva, un volcán despierto, un glaciar sin señal. Cada etapa te entrega un carro nuevo, y entre una y otra hay campamento para repararlo.'] },
+      { h: 'La ruta la escoges tú', alt: 'Dos carros de rally por un valle de arena entre paredes de roca, cada uno por su lado', p: ['En las etapas abiertas hay un mundo de 8 por 8 kilómetros, una brújula y una carta de papel con relieve. Entre la salida y la meta hay cinco hitos. Por dónde llegas a cada uno es cosa tuya.', 'Hay dos rallys. El 2026 tiene catorce etapas: salinas de noche, páramo, cañones, selva, un volcán despierto, un glaciar sin señal. El 2027 tiene diez, por lugares reales de Arabia: del mar Rojo a las dunas del Cuarto Vacío, y de vuelta al mar. Las etapas te van entregando carros, y entre una y otra hay campamento para repararlos.'] },
       { h: 'Tu carrera, como en televisión', alt: 'Un helicóptero naranja sigue desde lejos a un carro que cruza el desierto', p: ['Mientras corres, un director automático arma un programa con lo que está pasando: helicóptero, camarógrafos en la ruta, dron y cámara a bordo. Dos presentadores comentan cada golpe y cada adelantada.', 'Lo ves en una esquina mientras manejas, a pantalla completa, o entras a ver la carrera de otra persona.'] },
       { h: 'Los carros se acaban', alt: 'Carro azul de rally con cuatro faros prendidos, de noche sobre hielo y con una aurora verde detrás', p: ['Derrapan, saltan, se abollan donde les pegan y se llenan de barro. Hay quince, desde el Colibrí, que perdona casi todo, hasta un camión que se abre paso solo.', 'También hay nueve pistas cerradas donde casi todo se puede derrumbar.'] },
     ],
@@ -48,10 +48,10 @@ export const GAMES: readonly Game[] = [
     play: 'jugar/invitados/derrape/',
   },
   {
-    id: 'apagon', name: 'APAGÓN', logo: markSvg(), icon: 'apps/screen/invitados/apagon/icono.svg', theme: '#14171a', title: 'APAGÓN: juego de construir una ciudad, en el navegador', genre: 'Construcción de ciudades y estrategia', players: [1, 1],
+    id: 'apagon', name: 'APAGÓN', logo: markSvg(), icon: 'apps/screen/invitados/apagon/icono.svg', theme: '#14171a', title: 'APAGÓN: juego de construir una ciudad, en el navegador', genre: 'Construcción de ciudades y estrategia', players: [1, 4],
     description: 'APAGÓN es un juego de ciudad gratis en el navegador. Levanta un caserío hasta una metrópoli de neón, contra otras tres ciudades conectadas a la misma red.',
     line: 'Cuatro ciudades, una sola red. Siempre hay una ventana prendida.',
-    facts: [['Se juega', 'Una persona contra otras tres ciudades'], ['Dura', 'Unos 40 minutos, o sin final'], ['Con', 'Mouse y teclado, o con los dedos']],
+    facts: [['Se juega', 'Solo contra otras tres ciudades, o con hasta tres amigos en línea'], ['Dura', 'Unos 40 minutos, o sin final'], ['Con', 'Mouse y teclado, o con los dedos']],
     body: [
       { h: 'De caserío a neón', alt: 'Barrio de casas y fábricas de ladrillo rodeado de árboles, al atardecer', p: ['Empiezas con unas casas, una huerta y un molino. Pasas por la industria y el concreto, y terminas en una ciudad de torres y avisos prendidos. Hay 64 edificios, y dónde pones cada uno cambia cuánto rinde.', 'La gente necesita techo, agua, comida, luz y trabajo. Los edificios necesitan gente, energía y material. Lo que falla tumba lo que depende de eso.'] },
       { h: 'La oscuridad se riega', alt: 'Una planta de energía entre torres altas al anochecer, con luces rojas', p: ['Si una planta se cae y las demás no aguantan su carga, caen también, y el apagón corre de un sector a otro. Se evita con plantas de sobra, mantenimiento y baterías.', 'Cuando la energía no alcanza, tú decides a quién se le corta primero.'] },

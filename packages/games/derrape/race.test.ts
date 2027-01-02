@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CARS } from './cars.ts';
 import { FACTORY, tuned } from './setup.ts';
 import { hitCars, hitSolid, tickFallen } from './crash.ts';
-import { MAPS } from './maps.ts';
+import { DAYS, MAPS } from './maps.ts';
 import { axes, brakeOrDrift, DT, easeSteer, newCar, noInput, putCar, RED, rideHeight, stepCar, type Car } from './physics.ts';
 import { autopilot, LEVELS, newRace, rank, tickRace, type Race } from './race.ts';
-import { DAYS } from './career.ts';
 import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY } from './story.ts';
 import { buildTrack, type Prop } from './track.ts';
 
@@ -308,12 +307,12 @@ describe('DAKART: historia', () => {
   it('todos empiezan con el Colibrí, y cada etapa del rally entrega un carro distinto', () => {
     const p = newProgress();
     expect(CARS.filter((c) => carOpen(p, c.id)).map((c) => c.id)).toEqual(['colibri']);
-    const won = Array.from({ length: DAYS }, (_, i) => reach(p, i + 1));
-    expect(new Set(won).size).toBe(DAYS);
+    const won = Array.from({ length: DAYS[2026] }, (_, i) => reach(p, i + 1));
+    expect(new Set(won).size).toBe(DAYS[2026]);
     expect(won).not.toContain(null);
     expect(CARS.every((c) => carOpen(p, c.id))).toBe(true);
     expect(reach(p, 1)).toBeNull();
-    expect(readProgress(JSON.stringify(p)).days).toBe(DAYS);
+    expect(readProgress(JSON.stringify(p)).days).toBe(DAYS[2026]);
     expect(readProgress('{"days":-3}').days).toBe(0);
   });
   it('se avanza al llegar entre los primeros, y ganar un mapa entrega su carro', () => {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { board, bonus, DAYS, mend, newCareer, readCareer, settle, standing, swap, table } from './career.ts';
+import { board, bonus, mend, newCareer, readCareer, settle, standing, swap, table } from './career.ts';
+import { DAYS, RALLY_IDS } from './maps.ts';
 import { noInput, putCar, setCar } from './physics.ts';
 import { autopilot, newRace, RIVALS, stepRace, type Race } from './race.ts';
-import { campOf, STAGES, talksOf, taleOf, VOICES } from './rally.ts';
+import { campOf, rallies, rallyOf, STAGES, talksOf, taleOf, VOICES } from './rally.ts';
 import { END } from './rally-acts.ts';
 import { HELP, storm, tickTale } from './tale.ts';
 import { GRID, PACE, SIDE, worldY } from './world.ts';
@@ -17,19 +18,22 @@ const start = (n: number, flags: string[] = []): { c: ReturnType<typeof newCaree
 };
 
 describe('DAKART: el guion del rally', () => {
-  it('cada voz, rival y marca del guion existe', () => {
-    for (const s of STAGES) {
+  it.each(rallies().map((r) => [r.year, r] as const))('Rally %i: cada voz, rival y marca del guion existe', (year, rally) => {
+    const all = rally.stages;
+    expect(all.map((s) => s.map)).toEqual([...RALLY_IDS[year]]);
+    for (const s of all) {
+      expect(rallyOf(s.map)).toBe(rally);
       expect(trekById(s.map)).toBeDefined();
       expect(TREKS.some((t) => t.id === s.map)).toBe(false);
       expect(new Set(s.cues.map((q) => q.id)).size).toBe(s.cues.length);
       for (const name of Object.keys(s.roles)) expect(NAMES).toContain(name);
-      const made = new Set([...s.cues.flatMap((q) => (q.acts ?? []).flatMap((a) => ('flag' in a ? [a.flag] : 'stuck' in a ? [`varado ${a.stuck}`, `ayudó ${a.stuck}`] : [])))]), past = STAGES.slice(0, STAGES.indexOf(s)).flatMap((q) => q.cues.flatMap((k) => (k.acts ?? []).flatMap((a) => ('flag' in a ? [a.flag] : 'stuck' in a ? [`ayudó ${a.stuck}`] : []))));
+      const made = new Set([...s.cues.flatMap((q) => (q.acts ?? []).flatMap((a) => ('flag' in a ? [a.flag] : 'stuck' in a ? [`varado ${a.stuck}`, `ayudó ${a.stuck}`] : [])))]), past = all.slice(0, all.indexOf(s)).flatMap((q) => q.cues.flatMap((k) => (k.acts ?? []).flatMap((a) => ('flag' in a ? [a.flag] : 'stuck' in a ? [`ayudó ${a.stuck}`] : []))));
       for (const q of s.cues) {
         for (const [who, text] of q.say ?? []) { expect(NAMES).toContain(who); expect(text.length, text).toBeLessThan(160); }
         for (const f of [q.after, q.only?.replace('!', '')]) if (f) expect([...made, ...past], `${s.map} ${q.id}`).toContain(f);
       }
     }
-    for (const t of [...STAGES.flatMap((s) => s.talks), ...END.talks]) expect(NAMES).toContain(t.who);
+    for (const t of [...all.flatMap((s) => s.talks), ...rally.end.talks]) { expect(NAMES).toContain(t.who); for (const text of t.lines) expect(text.length, text).toBeLessThan(260); }
   });
 
   it('Don Cemento se vara, se le presta un repuesto y la historia lo recuerda', () => {
@@ -188,7 +192,7 @@ describe('DAKART: lo que se lleva de una etapa a otra', () => {
     expect([c.body.parts[0], Object.keys(c.parked)]).toEqual([0.5, ['sapo']]);
     for (const bad of [null, '', '{', '[]', '{"v":2}', '{"v":1,"car":"ninguno"}']) expect(readCareer(bad)).toBeNull();
     const odd = readCareer('{"v":1,"car":"mula","stage":99,"kits":-4,"body":{"health":"x","parts":[9]},"clock":{"yo":-1,"otro":5},"flags":[1,"a"],"extras":["b",2]}')!;
-    expect(odd.stage).toBe(DAYS);
+    expect(odd.stage).toBe(DAYS[2026]);
     expect([odd.kits, odd.body.health, odd.body.parts[0], odd.clock.yo, 'otro' in odd.clock]).toEqual([0, 100, 1, 0, false]);
     expect([odd.flags, odd.extras]).toEqual([['a'], [2]]);
   });
@@ -198,7 +202,7 @@ describe('DAKART: lo que se lleva de una etapa a otra', () => {
     c.flags = ['ayudó Don Cemento'];
     expect(talksOf(c).find((t) => t.who === 'Don Cemento')!.lines.join()).not.toBe(cold);
     // Después de la última etapa, la playa: cuenta cómo le fue.
-    c.stage = DAYS; c.places = [1, 4, 1];
+    c.stage = DAYS[2026]; c.places = [1, 4, 1];
     expect(campOf(c).camp).toBe(END.camp);
     expect(campOf(c).brief).toContain('2 ganadas');
     expect(talksOf(c).length).toBeGreaterThan(0);

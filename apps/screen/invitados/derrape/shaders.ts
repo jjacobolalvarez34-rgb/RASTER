@@ -1019,13 +1019,15 @@ in vec2 vUv;
 ${FRAME}
 uniform mat4 uBack;
 uniform sampler2D uNoise;
-uniform vec4 uCloud; // cuánto cubre, brillo, velocidad, estrellas
+uniform vec4 uCloud; // cuánto cubre, brillo, velocidad, estrellas (más de 1: también la Vía Láctea)
 uniform vec4 uRidge; // alto, aspereza, segunda fila, luces de ciudad
 uniform vec3 uRidgeCol, uAurora;
 out vec4 frag;
 ${SKY}
 ${TONE}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+// Sin seno: con él, en varias tarjetas las estrellas salían en fila.
+vec3 dice(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 void main() {
   vec4 q = uBack * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(q.xyz / q.w - uEye);
@@ -1033,9 +1035,20 @@ void main() {
   float s = max(dot(d, uSun), 0.0);
   float up = max(d.y, 0.0);
   if (uCloud.w > 0.0) {
-    vec2 g = vec2(atan(d.x, d.z) * 90.0, d.y * 120.0), cell = floor(g);
-    float r = hash(cell);
-    c += vec3(0.9, 0.95, 1.0) * uCloud.w * step(0.985, r) * smoothstep(0.35, 0.0, length(fract(g) - 0.5)) * smoothstep(0.05, 0.3, d.y) * (0.6 + 0.4 * sin(uTime * 2.0 + r * 900.0));
+    float way = 0.0, on = min(uCloud.w, 1.0), clear = smoothstep(0.03, 0.3, d.y);
+    if (uCloud.w > 1.0) {
+      float off = dot(d, normalize(vec3(0.62, 0.42, -0.66))), cloud = texture(uNoise, d.xy * 0.9 + d.z * 0.37).r * 0.6 + texture(uNoise, d.zy * 2.3 + 0.3).g * 0.4;
+      way = exp(-off * off * 26.0) * smoothstep(0.3, 0.75, cloud) * (1.0 - 0.75 * exp(-off * off * 420.0) * smoothstep(0.4, 0.62, cloud)) * clear;
+      c += vec3(0.25, 0.27, 0.38) * way * (uCloud.w - 1.0);
+    }
+    vec2 g = vec2(atan(d.x, d.z) * 90.0, d.y * 120.0);
+    for (int i = 0; i < 2; i++) {
+      // Pocas grandes y muchas chiquitas, cada una corrida de su casilla y con su tono.
+      vec2 k = i == 0 ? g : g * 2.3 + 17.0, cell = floor(k);
+      vec3 r = dice(cell);
+      float few = i == 0 ? 0.986 : 0.972 - way * 0.16, lum = fract(r.x * 977.0), size = (i == 0 ? 0.2 + 0.16 * lum : 0.3);
+      c += mix(vec3(1.0, 0.86, 0.72), vec3(0.78, 0.88, 1.0), fract(r.y * 53.0)) * on * step(few, r.x) * smoothstep(size, 0.0, length(fract(k) - 0.5 - (r.yz - 0.5) * 0.4)) * clear * (i == 0 ? 0.5 + 1.0 * lum : 0.45) * (0.75 + 0.25 * sin(uTime * (1.0 + 2.0 * r.y) + r.z * 90.0));
+    }
   }
   if (uAurora.x + uAurora.y > 0.0 && d.y > 0.02) {
     vec2 a = d.xz / (d.y + 0.25);
@@ -1364,7 +1377,7 @@ void main() {
     if (uLight[i].w <= 0.0) continue;
     vec3 o = uLight[i].xyz - uEye;
     float b = dot(o, d), h = sqrt(max(dot(o, o) - b * b, 0.02));
-    sum += uLightCol[i].rgb * (atan((len - b) / h) + atan(b / h)) / h * 0.012 * uVol.w * smoothstep(uLight[i].w * 1.6, 0.0, h);
+    sum += uLightCol[i].rgb * (atan((len - b) / h) + atan(b / h)) / h * 0.012 * uVol.w * uLightCol[i].a * smoothstep(uLight[i].w * 1.6, 0.0, h);
   }
   frag = vec4(sum, 1.0);
 }`;

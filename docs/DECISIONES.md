@@ -2080,3 +2080,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo:** unos 2 MB por persona en una partida de diez años. Por internet, el mundo se guarda cada minuto mientras se juega, para seguir si Cloudflare reinicia la sala; al terminar se borra.
 
 **Lo que no tiene:** la partida sin final, que pediría guardar mundos durante días.
+
+## D-210: DAKART tiene un rally por año, y cada uno es una partida aparte
+
+**Fecha:** 2027-01-02.
+
+**Decisión:** el rally que había pasa a llamarse Rally 2026, sin cambiarle nada, y se agrega el Rally 2027: diez etapas por lugares reales de Arabia, con otra historia. Un rally es un paquete de datos (etapas, textos y final); el campamento, la tabla, la premiación y las salas son los mismos para los dos.
+
+**Por qué aparte:** quien va por la mitad del 2026 no pierde nada, y se puede empezar el 2027 sin haber terminado el otro.
+
+**La partida guardada** de antes es la del 2026. En la cuenta, la del 2027 va dentro del mismo campo, y así no se cambió la base. Un juego viejo que guarde con la misma cuenta borra de la nube la del 2027; la del equipo se queda.
+
+**Con amigos,** cada juego dice cuáles rallys trae. El 2027 solo se ofrece si todos lo tienen.
+
+**Las rutas alternas se amarran a la principal** donde se encuentran (`tied`), para que no haya escalones entre una y otra. Solo en las tierras nuevas: en las viejas habría movido el terreno y las marcas de la gente.
+
+**Las alturas no son medidas.** Cada tierra sale de fórmulas que imitan la geología de su sitio. Usar relieve real, como en D-133, pide descargar datos y queda por preguntar.

@@ -45,6 +45,8 @@ export interface Land {
   ease(leg: number, last: boolean): number;
   /** Lo más empinado que se deja el camino, en metros por metro. */
   grade: number;
+  /** Las rutas alternas llegan a la altura de la principal donde se encuentran, sin escalones. */
+  tied?: boolean;
   sow: Sow;
   /** Cuántas matas y árboles se intentan sembrar por parcela (26 si no dice). */
   thick?: number;

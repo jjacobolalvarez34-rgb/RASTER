@@ -9636,3 +9636,29 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Falta:** el paquete de APAGÓN para la Tienda con esta versión.
 
 **Qué sigue:** en DAKART, el rally de ahora pasa a ser el Rally 2026 y se diseña el Rally 2027.
+
+## 2027-01-02 — Paso 309: el Rally 2026 y el Rally 2027 de DAKART
+
+**Pedido del dueño (modo nocturno):** el rally de ahora pasa a ser el Rally 2026; diseñar otro, el Rally 2027, en lugares más reales, tomando como base la ruta del rally de este año; adaptar lo que haga falta, planear el diálogo y hacerle videos.
+
+**Los dos rallies (D-210):**
+- En *Solo* y en la sala se escoge entre Rally 2026 y Rally 2027. Cada uno guarda su avance aparte. Lo que ya se llevaba jugado es del 2026, y no cambia ninguna de sus etapas ni de sus voces.
+- El Rally 2027 tiene diez etapas por Arabia: la costa de Yanbu, el palmar, Hisma, Al-Ula, el campo de lava, el Nafud, el Filo del Mundo, el Cuarto Vacío, Bir Hima de noche y las montañas de Asir, con la llegada en la orilla del mar. Se armaron a partir de descripciones de los sitios, no de sus alturas medidas.
+- Trae personajes y mecánicas propias: está todo en `docs/juegos/DAKART-RALLY-2027.md`.
+
+**El diálogo:** 291 frases escritas, 23.160 letras, unos 18.000 créditos de ElevenLabs. No se grabó nada: mientras tanto salen como subtítulos.
+
+**Las fotos de carga:** 30, tres por etapa, tomadas del propio juego.
+
+**Arreglos que también tocan las noches del Rally 2026:** se veían dos lunas (una era el halo de la luz que aclara el carro) y las estrellas salían en filas.
+
+**Cómo se probó:** el piloto automático termina las diez etapas de 2027. Las pruebas de tierras, historia, sala, guardado, apertura y web, en verde en los archivos que toca el cambio; tipos y estilo también. En Chrome: el menú, los campamentos, la presentación de la etapa 1, una carrera de la etapa 7 con sus 16 frases en orden, y la llegada de la etapa 10. **No lo ha jugado una persona**, ni se ha corrido con dos computadores.
+
+**Pendiente del usuario:**
+- Jugar el Rally 2027: *Solo*, Rally 2027.
+- Leer el guion y escoger la voz de Salma antes de grabar.
+- Decidir si se descargan las alturas reales de los diez lugares (datos públicos), como se hizo en D-133.
+
+**Falta:** los videos, y el paquete de DAKART para la Tienda con esta versión.
+
+**Qué sigue:** grabar las tomas y armar el video del Rally 2027.

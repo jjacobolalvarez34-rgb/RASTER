@@ -678,7 +678,8 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   1. [hecho, Paso 308; falta que él lo juegue con alguien y armar el paquete] **APAGÓN, el multijugador.** Hacerlo esta noche.
   2. [hecho, Paso 308; falta que él lo mire] **APAGÓN, el menú:** revisar que quede bien hecho.
   3. [hecho, Paso 307; va en el próximo paquete] **DAKART, aviso de la transmisión:** en los primeros segundos del rally y de la travesía, una señal pequeña que diga qué tecla presionar para ver la transmisión.
-  4. [ ] **DAKART, el rally de ahora pasa a ser el Rally 2026.**
-  5. [ ] **DAKART, Rally 2027:** otro rally, diseñado de cero, en ubicaciones más reales. Puede basarse en el recorrido del rally de verdad de este año. Adaptar lo que haga falta. Sigue la regla: ni el nombre ni la marca del rally real.
-     - Planear el diálogo. Él conecta ElevenLabs mañana; esta noche, solo escrito.
+  4. [hecho, Paso 309] **DAKART, el rally de ahora pasa a ser el Rally 2026.**
+  5. [hecho en letras, Paso 309; faltan las voces, los videos y que él lo juegue] **DAKART, Rally 2027:** otro rally, diseñado de cero, en ubicaciones más reales. Puede basarse en el recorrido del rally de verdad de este año. Adaptar lo que haga falta. Sigue la regla: ni el nombre ni la marca del rally real.
+     - [hecho, Paso 309; falta que él lo lea] Planear el diálogo. Él conecta ElevenLabs mañana; esta noche, solo escrito. Está en `docs/juegos/DAKART-RALLY-2027.md`, con la cuenta de créditos (unos 18.000) y la voz que falta escoger, la de Salma.
+     - [Decidir] **Descargar el relieve real** de los diez lugares (datos públicos de altura, como se hizo con la Travesía) para que las montañas sean las de verdad. Hoy las formas imitan cada sitio, pero no están medidas.
      - Promoción: videos del Rally 2027.

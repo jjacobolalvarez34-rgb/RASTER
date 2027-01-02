@@ -9,7 +9,7 @@ import { CARS, carById, type CarSpec } from '../../../../packages/games/derrape/
 import { FACTORY, readTune, sameTune, tuned, type Tune } from '../../../../packages/games/derrape/setup.ts';
 import { adviceFor, benchScreens, readyName } from './bench.ts';
 import { COUNTRIES, countryById, flagSvg, HOME } from '../../../../packages/games/derrape/flags.ts';
-import { MAPS, mapById, type MapDef } from '../../../../packages/games/derrape/maps.ts';
+import { MAPS, mapById, YEARS, type MapDef, type Year } from '../../../../packages/games/derrape/maps.ts';
 import { axes, BLAND, brakeOrDrift, easeSteer, gearTop, noInput, putCar, RED, type CarInput } from '../../../../packages/games/derrape/physics.ts';
 import { arrive, autopilot, back, dress, drop, hear, LEVELS, newRace, PARTS, rank, tickRace, type Level, type Race, type RaceEvent, park, running, mine, RIVALS } from '../../../../packages/games/derrape/race.ts';
 import { carOpen, judge, newProgress, open, PASS, reach, readProgress, STORY, type Verdict } from '../../../../packages/games/derrape/story.ts';
@@ -19,7 +19,7 @@ import { clamp } from '../../../../packages/games/derrape/util.ts';
 import { seedOf, type DakartEvent } from '../../../../packages/games/derrape/event.ts';
 import { CAUSES } from '../../../../packages/games/derrape/fault.ts';
 import { AID, fallen } from '../../../../packages/games/derrape/rescue.ts';
-import { CALM, cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, SHOTS, SIGNS, type Listed, type Sign } from '../../../../packages/games/derrape/wire.ts';
+import { CALM, cleanName, CODE_SIZE, FEW, LETTERS, MAX_VOICE, newCode, official, SHOTS, SIGNS, yearOf, type Listed, type Sign } from '../../../../packages/games/derrape/wire.ts';
 import { Reel, type Fate } from '../../../../packages/games/derrape/replay.ts';
 import { canFilm } from './clip.ts';
 import { Moments } from './film.ts';
@@ -48,9 +48,9 @@ import { ON_AIR, type OnAir, cardOf, guess, PRESETS, Renderer, type Preset, type
 import { RouteMap } from './map.ts';
 import { Radio, SONGS, turn } from './radio.ts';
 import { Sound } from './sound.ts';
-import { DAYS, board, bonus, broken, mend, readCareer, settle, standing, swap, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { board, bonus, broken, done as complete, mend, readCareer, settle, standing, swap, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
 import { briefWith, convoyOf, openWith, stow, type Convoy } from '../../../../packages/games/derrape/convoy.ts';
-import { extraOf, stageOf, taleOf, talksOf, STAGES, taleWith } from '../../../../packages/games/derrape/rally.ts';
+import { extraOf, RALLIES, rallies, stageOf, taleOf, talksOf, taleWith, type Rally, type Stage as Leg } from '../../../../packages/games/derrape/rally.ts';
 import { HELP, needy } from '../../../../packages/games/derrape/tale.ts';
 import { prepare } from './ahead.ts';
 import { kitText, rallyScreens, stateOf } from './rally-camp.ts';
@@ -244,10 +244,21 @@ function utter(clips: readonly Clip[], how: Pick<Bit, 'radio' | 'rest' | 'seat'>
 // ---- Estado ----
 type Mode = 'menu' | 'race' | 'demo';
 type Kind = 'historia' | 'libre' | 'contra' | 'travesia' | 'amigos' | 'rally' | 'extra' | 'escuela';
+/** Dónde se guarda cada rally. El de 2026 conserva el nombre de cuando era el único (D-210). */
+const SLOT: Record<Year, string> = { 2026: 'rally', 2027: 'rally-2027' };
+const careerOf = (y: Year): Career | null => { const c = readCareer(store.get(SLOT[y])); return c?.year === y ? c : null; };
+/** El rally que se abrió de último: con él sigue el menú. Quien ya llevaba el de 2026 empieza parado en ese. */
+let year: Year = store.get('rally-cual') === '2027' ? 2027 : store.get('rally-cual') === '2026' || careerOf(2026) ? 2026 : 2027;
 /** El rally en curso, y cómo quedó la última carrera. */
-let career: Career | null = readCareer(store.get('rally')), outcome: Outcome | { place: number; won: number } | null = null;
+let career: Career | null = careerOf(year), outcome: Outcome | { place: number; won: number } | null = null;
+const keepCareer = (): void => { if (career) store.set(SLOT[career.year], JSON.stringify(career)); };
+/** Pasa de un rally al otro. Cada uno queda guardado como iba. */
+function pickRally(y: Year): void { if (y !== year) { year = y; career = careerOf(y); outcome = null; gift = null; } store.set('rally-cual', String(y)); }
+const rallyNow = (): Rally => RALLIES[year];
+/** La etapa que sigue en el rally de la sala. */
+const roomStage = (s: NonNullable<Link['sala']>): Leg | undefined => s.rally && RALLIES[yearOf(s.rally)].stages[s.rally.stage];
 // Las etapas corridas antes de que los carros se ganaran así también cuentan (D-164).
-if (career) reach(progress, career.stage);
+for (const y of YEARS) reach(progress, careerOf(y)?.stage ?? 0);
 if (!carOpen(progress, settings.car)) settings.car = 'colibri';
 const voices = new Voices($('hud-voice'), ([who, text]) => {
   const c = heard() && storyTape() ? toldBy(who, text) : undefined;
@@ -1126,7 +1137,7 @@ const calls: Calls = {
     if (race?.seed !== m.seed) cue = null;
     if (link?.watch || me?.post) { if (!(show && !pre && race?.seed === m.seed && race.track.map.id === m.map && ride === (me?.post === 'copi' ? me.with : 0))) void tuneIn(m); return; }
     booms.clear();
-    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, rules: m.rules === true, ...(m.stage === undefined ? {} : { stage: m.stage, luck: null }) });
+    if (link && m.grid.some((g) => g.id === link!.id)) void start('amigos', m.map, { level: m.level as Level, seed: m.seed, crew: m.grid, drive: m.drive === link.id, rules: m.rules === true, ...(m.stage === undefined ? {} : { stage: m.stage, year: yearOf(m), luck: null }) });
   },
   golpe(id, d, p, old) { befall((r) => dress(r, id, d, p, old)); },
   fuera(id, boom) { befall((r) => drop(r, id, boom)); },
@@ -1259,7 +1270,7 @@ const landRow = (then: () => void): Row => ({ name: 'País', group: PILOT, value
 // ---- La cuenta de RASTER (D-166) ----
 /** En una partida para dos cada mitad corre con lo de este equipo: la cuenta la maneja la página entera. */
 const account: Account | null = half ? null : new Account({
-  read: () => ({ look: { name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land, tunes: JSON.parse(JSON.stringify(settings.tunes)) as Record<string, Tune> }, progress: readProgress(JSON.stringify(progress)), rally: readCareer(JSON.stringify(career)) }),
+  read: () => ({ look: { name: cleanName(settings.name), car: settings.car, paint: settings.paint, land: settings.land, tunes: JSON.parse(JSON.stringify(settings.tunes)) as Record<string, Tune> }, progress: readProgress(JSON.stringify(progress)), rally: careerOf(2026), next: careerOf(2027) }),
   write(s) {
     const { look } = s;
     Object.assign(progress, s.progress);
@@ -1269,7 +1280,8 @@ const account: Account | null = half ? null : new Account({
     if (carOpen(progress, look.car)) settings.car = look.car;
     settings.tunes = {};
     for (const c of CARS) { const t = readTune(look.tunes[c.id] ?? null); if (!sameTune(t, FACTORY)) settings.tunes[c.id] = t; }
-    if (s.rally) { career = s.rally; store.set('rally', JSON.stringify(career)); }
+    for (const c of [s.rally, s.next]) if (c) store.set(SLOT[c.year], JSON.stringify(c));
+    career = careerOf(year);
     store.set('historia', JSON.stringify(progress));
     save();
     link?.dress(who());
@@ -1464,7 +1476,7 @@ const CREW = 'La gente', TENT = 'Tu carro';
 const cap = (t: string): string => t[0]!.toUpperCase() + t.slice(1);
 /** El taller entre etapas. Solo para quien maneja, y mientras no se está corriendo. */
 function shopRow(s: NonNullable<Link['sala']>): Row[] {
-  const v = s.phase === 'espera' && s.rally && STAGES[s.rally.stage] && !link!.mine?.post ? mule() : null;
+  const v = s.phase === 'espera' && roomStage(s) && !roomStage(s)!.alone && !link!.mine?.post ? mule() : null;
   return v ? [{ name: 'Taller', group: TENT, tip: 'Los golpes de una etapa siguen ahí en la próxima. Cada arreglo gasta un repuesto.', value: () => `carro ${stateOf(v.own)}, ${kitText(v.own.kits)}`, go: () => showMenu('sala-taller') }] : [];
 }
 /** Con qué se volvió de la última etapa. */
@@ -1475,16 +1487,18 @@ function haulText(s: NonNullable<Link['sala']>): string {
 const setBots = (n: number): void => link?.send({ t: 'bots', list: RIVALS.slice(0, n).map(({ name, car, paint, land }) => ({ name, car, paint, land })) });
 /** Lo que escoge quien manda antes de la salida. Lo que una sala vieja no sabe hacer, no se ofrece. */
 function hostRows(s: NonNullable<Link['sala']>): Row[] {
-  const tour = s.rally, over = !!tour && tour.stage >= STAGES.length, bots = s.crew.filter((m) => m.bot).length, others = s.crew.filter((m) => !m.bot && m.id !== link!.id), l = Object.keys(LEVELS);
-  const rally = (stage: number | null): void => link?.send({ t: 'plan', map: s.map, level: s.level, rally: stage });
+  const tour = s.rally, legs = RALLIES[yearOf(tour)].stages.length, over = !!tour && tour.stage >= legs, bots = s.crew.filter((m) => m.bot).length, others = s.crew.filter((m) => !m.bot && m.id !== link!.id), l = Object.keys(LEVELS);
+  const rally = (stage: number | null, y: Year = yearOf(link!.sala!.rally)): void => link?.send({ t: 'plan', map: s.map, level: s.level, rally: stage, year: y });
+  /** Lo que se puede correr: una carrera suelta o cada rally que la sala conozca. */
+  const plans: (Year | null)[] = [null, ...YEARS.filter((y) => link!.can(y === 2027 ? 'rally27' : 'rally') || (tour && yearOf(tour) === y))];
   const aim = others.find((m) => m.id === firing) ?? others[0];
   return [
     ...(over ? [] : [{ name: tour ? `Correr la etapa ${tour.stage + 1}` : 'Correr', as: 'corre' as const, go: () => { if (s.crew.some((m) => m.on && !m.bot && !m.post)) link?.send({ t: 'arranca' }); else toast('Falta alguien que maneje', 'bad', 2500); } }]),
     ...shopRow(s),
-    ...(link!.can('rally') || tour ? [{ name: 'Se corre', group: RACE, tip: 'El rally son catorce etapas seguidas. Los tiempos se suman y gana el menor. Los golpes y los repuestos pasan de una a otra.', value: () => (tour ? 'el rally' : 'una carrera'), turn: () => rally(tour ? null : 0), off: () => !!tour?.ran && !over }] : []),
+    ...(plans.length > 1 ? [{ name: 'Se corre', group: RACE, tip: 'Un rally son varias etapas seguidas: catorce en el de 2026 y diez en el de 2027. Los tiempos se suman y gana el menor. Los golpes y los repuestos pasan de una a otra.', value: () => (tour ? RALLIES[yearOf(tour)].name : 'una carrera'), turn: (d: 1 | -1) => { const to = plans[wrap(plans.indexOf(tour ? yearOf(tour) : null) + d, plans.length)]!; rally(to === null ? null : 0, to ?? undefined); }, off: () => !!tour?.ran && !over }] : []),
     ...(!tour ? [{ name: 'Mapa', group: RACE, value: () => mapOf(s.map).name, turn: (d: 1 | -1) => planRow(COURSES[wrap(COURSES.indexOf(link!.sala!.map) + d, COURSES.length)]!, link!.sala!.level) }]
       : tour.ran ? [{ name: 'Terminar el rally', group: RACE, tip: 'Borra la tabla y vuelve a las carreras sueltas.', go: () => rally(null) }]
-      : [{ name: 'Etapa', group: RACE, tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${STAGES.length}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, STAGES.length)) }]),
+      : [{ name: 'Etapa', group: RACE, tip: 'Desde cuál se empieza.', value: () => `${tour.stage + 1} de ${legs}`, turn: (d: 1 | -1) => rally(wrap(link!.sala!.rally!.stage + d, legs)) }]),
     { name: 'Dificultad', group: RACE, value: () => LEVELS[s.level as Level].name, turn: (d: 1 | -1) => planRow(link!.sala!.map, l[wrap(l.indexOf(link!.sala!.level) + d, l.length)]!) },
     ...(link!.can('bots') ? [{ name: 'Rivales de la máquina', group: RACE, tip: 'Los lleva tu computador. Si te vas, se quedan por el camino.', value: () => (bots ? String(bots) : 'ninguno'), turn: (d: 1 | -1) => setBots(wrap(link!.crew.filter((m) => m.bot).length + d, RIVALS.length + 1)) }] : []),
     ...(link!.can('saca') && aim && !half ? [{
@@ -1561,8 +1575,9 @@ const FRIENDS: Record<string, Screen> = {
       if (s.event) return `${s.event.name}. ${mapOf(s.map).name}, dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}. Sale sola en ${countOf(s.event.at - link!.clock)}: deja listo el carro.`;
       if (s.phase !== 'espera') return me?.racing ? 'Ya terminaste. Los demás siguen corriendo.' : me?.post ? 'La carrera sigue: puedes volver a tu puesto.' : 'Hay una carrera andando: entras en la próxima.';
       const level = `dificultad ${LEVELS[s.level as Level]?.name.toLowerCase()}`, best = s.crew.filter((m) => m.total !== undefined).sort((a, b) => a.total! - b.total!)[0];
-      if (s.rally && !STAGES[s.rally.stage]) return best ? `Se acabó el rally. Ganó ${best.name}.` : 'Se acabó el rally.';
-      const where = s.rally ? `${STAGES[s.rally.stage]!.camp}. ${briefWith(s.rally.stage, s.crew.filter((m) => !m.post).map((m) => m.name))} ${cap(level)}.` : `${mapOf(s.map).name}, ${level}.`;
+      const leg = roomStage(s);
+      if (s.rally && !leg) return best ? `Se acabó el rally. Ganó ${best.name}.` : 'Se acabó el rally.';
+      const where = s.rally && leg ? `${leg.camp}. ${briefWith(s.rally.stage, s.crew.filter((m) => !m.post).map((m) => m.name), yearOf(s.rally))} ${cap(level)}.` : `${mapOf(s.map).name}, ${level}.`;
       return link!.host ? `${where} Empieza cuando estén todos.` : `${where} ${boss} escoge el mapa y da la salida.`;
     },
     rows: () => {
@@ -1631,8 +1646,8 @@ const rasterRow = (): Row[] => (toRaster && !resting ? [{ name: 'Configuración 
 const NOW = 'Al volante', ELSE = 'Lo demás';
 const CAMPS: Record<string, Screen> = rallyScreens({
   bench: (map) => toBench('rally', map, career?.car ?? null), setup: () => readyName(tuneOf(career?.car ?? settings.car)), advice: adviceFor,
-  career: () => career, keep: (c) => { career = c; store.set('rally', JSON.stringify(c)); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
-  show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: () => levelRow(), gala: () => void start('rally', STAGES.at(-1)!.map, { again: true, gala: true }), hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome, film: () => filmRow(),
+  career: () => career, rally: rallyNow, keep: (c) => { career = c; keepCareer(); account?.touch(); }, car: () => settings.car, cars: garage, gift: () => gift,
+  show: (id, at) => showMenu(id, at), row: () => row, race: (k, map) => void start(k, map, { again: k === 'rally' && screen === 'rally-fin' }), level: () => levelRow(), gala: () => void start('rally', rallyNow().stages.at(-1)!.map, { again: true, gala: true }), hear: () => { chatting = null; converse(); }, garage: () => toGarage('rally'), back: (to) => goBack(to), esc, clock: clockText, outcome: () => outcome, film: () => filmRow(),
 });
 const SCREENS: Record<string, Screen> = {
   ...FRIENDS,
@@ -1642,7 +1657,7 @@ const SCREENS: Record<string, Screen> = {
     keep: (t) => { if (sameTune(t, FACTORY)) delete settings.tunes[benchCar()]; else settings.tunes[benchCar()] = t; save(); account?.touch(); },
   }),
   ...CAMPS,
-  rally: { ...CAMPS['rally']!, scene: () => { const s = career ? stageOf(career)?.map : 'rally1', at = rows[row]?.name; return s && at !== 'Carro' && at !== 'Taller' && at !== 'Puesta a punto' ? { kind: 'lugar', map: s } : null; } },
+  rally: { ...CAMPS['rally']!, scene: () => { const s = career ? stageOf(career)?.map : rallyNow().stages[0]!.map, at = rows[row]?.name; return s && at !== 'Carro' && at !== 'Taller' && at !== 'Puesta a punto' ? { kind: 'lugar', map: s } : null; } },
   'rally-extra': { ...CAMPS['rally-extra']!, scene: () => { const x = career && extraOf(career); return x ? { kind: 'lugar', map: x.map } : null; } },
   escuela: {
     title: 'Escuela', back: 'inicio', scene: () => ({ kind: 'lugar', map: 'travesia' }), sub: () => 'Pasos cortos en campo abierto, sin rivales.',
@@ -1665,7 +1680,7 @@ const SCREENS: Record<string, Screen> = {
   inicio: {
     title: 'DAKART',
     rows: () => [
-      { name: 'Solo', about: 'El rally por etapas, la Travesía y las carreras sueltas.', value: () => (career ? `rally, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
+      { name: 'Solo', about: 'Los rallys por etapas, la Travesía y las carreras sueltas.', value: () => (career && !complete(career) ? `${rallyNow().name}, etapa ${career.stage + 1}` : ''), go: () => showMenu('carreras') },
       { name: 'MULTIJUGADOR', about: 'Hasta cuatro en este equipo, o veinte por internet.', go: () => { happening = null; trouble = ''; showMenu('amigos'); void lookAround(); } },
       { name: 'Escuela de manejo', tip: 'Los controles, paso a paso.', value: () => (store.get('escuela') ? '' : 'empieza aquí'), go: () => showMenu('escuela') },
       { name: 'En vivo', tip: 'Mira las carreras de otros y entra a los eventos.', value: () => (agenda[0] ? `evento ${whenOf(agenda[0].at, serverNow())}` : ''), go: () => { happening = null; trouble = ''; showMenu('ver'); void lookAround(); void lookEvents(); } },
@@ -1677,9 +1692,15 @@ const SCREENS: Record<string, Screen> = {
   carreras: {
     title: 'Solo', back: 'inicio', look: 'tarjetas', scene: PLAIN,
     rows: () => {
-      const s = career ? stageOf(career) : null;
       return [
-        { name: career ? 'Seguir el rally' : 'Rally', as: 'foto', img: s?.map ?? 'rally1', shot: 1, about: career ? (s ? `Etapa ${career.stage + 1} de ${STAGES.length}, ${mapOf(s.map).name}. Vas de ${standing(career)}.º.` : `Terminado: ${standing(career)}.º en la general. Puedes ver la premiación o empezar otro.`) : `La historia: ${STAGES.length} etapas contra los mismos siete rivales. Cada una entrega un carro.`, go: () => { kind = 'rally'; showMenu('rally'); } },
+        ...rallies().map((r): Row => {
+          const c = careerOf(r.year), s = c && stageOf(c);
+          return {
+            name: r.name, as: 'foto', img: s?.map ?? r.stages[c ? r.stages.length - 1 : 0]!.map, shot: 1,
+            about: !c ? r.about : s ? `Vas en la etapa ${c.stage + 1} de ${r.stages.length}, ${mapOf(s.map).name}. ${standing(c)}.º en la general.` : `Terminado: ${standing(c)}.º en la general. Puedes ver la premiación o empezar otro.`,
+            go: () => { pickRally(r.year); kind = 'rally'; showMenu('rally'); },
+          };
+        }),
         { name: 'Travesía', as: 'foto', img: 'duna', about: 'Ocho kilómetros sin camino marcado.', go: () => { kind = 'travesia'; showMenu('travesia'); } },
         { name: 'Carrera libre', as: 'foto', img: 'bosque', about: 'Tú escoges pista y rivales.', go: () => { kind = 'libre'; showMenu('libre'); } },
         { name: 'Contrarreloj', as: 'foto', img: 'canon', about: 'Contra tu mejor tiempo.', go: () => { kind = 'contra'; showMenu('contra'); } },
@@ -1871,7 +1892,7 @@ function showMenu(id: string, at = 0): void {
   if (id.startsWith('rally') && settings.voice && audio) loadStory();
   // La próxima etapa se va armando mientras se está en el campamento.
   if (id.startsWith('rally') && career && !hand) { const next = stageOf(career)?.map; if (next && !tracks.has(next)) prepare(next, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } }); }
-  const ahead = id === 'sala' && !half && !hand && link?.sala?.phase === 'espera' && link.sala.rally ? STAGES[link.sala.rally.stage]?.map : undefined;
+  const ahead = id === 'sala' && !half && !hand && link?.sala?.phase === 'espera' && link.sala.rally ? roomStage(link.sala)?.map : undefined;
   if (ahead && !tracks.has(ahead)) prepare(ahead, (m, t) => { if (!tracks.has(m)) { if (tracks.size > 2) tracks.delete(tracks.keys().next().value!); tracks.set(m, t); } });
   $('hud').hidden = true;
   $('intro').hidden = true;
@@ -1982,7 +2003,7 @@ let loading = false;
 /** Calcula el sonido de los motores que corren. */
 const engines = async (): Promise<void> => { if (audio && settings.voice) { void loadVoice(audio); if (race?.tale) loadStory(); } if (sound && race && mode !== 'menu') await sound.load(race.racers.map((a) => a.car.spec.id), lookOf(race.track.map.id), nextFrame); };
 const nextFrame = (): Promise<void> => new Promise((ok) => (hand ? ok() : requestAnimationFrame(() => setTimeout(ok, 0))));
-async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; /** De copiloto de este piloto. */ ride?: number; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent; /** Este computador lleva los carros de la máquina. */ drive?: boolean; /** La sala corre con ayuda y penalizaciones. */ rules?: boolean; /** Etapa del rally con amigos. */ stage?: number; /** No se corre: es la premiación del rally. */ gala?: boolean } = {}): Promise<void> {
+async function start(k: Kind, map: string, o: { luck?: number | null; car?: string; level?: Level; seed?: number; demo?: boolean; show?: boolean; /** De copiloto de este piloto. */ ride?: number; cast?: boolean; /** Repite la misma carrera: ya se presentó. */ again?: boolean; crew?: { id: number; name: string; car: string; paint: number; land?: string }[]; /** No es la carrera: es la previa de este evento. */ pre?: DakartEvent; /** Este computador lleva los carros de la máquina. */ drive?: boolean; /** La sala corre con ayuda y penalizaciones. */ rules?: boolean; /** Etapa del rally con amigos, y de cuál. */ stage?: number; year?: Year; /** No se corre: es la premiación del rally. */ gala?: boolean } = {}): Promise<void> {
   if (loading) return;
   loading = true;
   pre = false;
@@ -2011,7 +2032,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
   const level = o.level ?? (k === 'contra' ? 'normal' : settings.level);
   const own = (k === 'rally' || k === 'extra') && !o.crew ? career : null, van = o.crew && o.stage !== undefined && !o.show ? mule() : null;
   outcome = null;
-  race = newRace({ drive: o.drive, rules: o.crew ? !!o.rules : !o.demo && k !== 'escuela' && !!trekById(map), tale: own && k === 'rally' && !o.gala ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name)) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' && !o.demo ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? GUESTS[seed % GUESTS.length]! : cleanName(settings.name), crew: o.crew, me: link?.id, ride: o.ride, cast: o.cast });
+  race = newRace({ drive: o.drive, rules: o.crew ? !!o.rules : !o.demo && k !== 'escuela' && !!trekById(map), tale: own && k === 'rally' && !o.gala ? taleOf(own) : o.stage !== undefined && o.crew && !o.show ? (taleWith(o.stage, o.crew.map((c) => c.name), o.year) ?? undefined) : undefined, map, car: own?.car ?? o.car ?? settings.car, level, seed, paint: o.demo ? 9 : settings.paint, land: settings.land, rivals: k === 'contra' || k === 'escuela' || (o.cast && o.crew?.length === 1) ? 0 : k === 'libre' ? pick.rivals : k === 'travesia' && !o.demo ? pick.crew : 7, track: trackOf(map, luck), tune: o.demo ? FACTORY : tuneOf(own?.car ?? o.car ?? settings.car), name: o.demo ? GUESTS[seed % GUESTS.length]! : cleanName(settings.name), crew: o.crew, me: link?.id, ride: o.ride, cast: o.cast });
   if (own) board(own, race);
   hauled = van ? race : null;
   if (van) { board(van.own, race); if (race.tale) race.tale.kits = van.own.kits; }
@@ -2081,7 +2102,7 @@ async function start(k: Kind, map: string, o: { luck?: number | null; car?: stri
       link?.send({ t: 'listo' });
     };
     // La presentación de la etapa, una vez. Todos la ven a la vez, y quien la salta espera en la pantalla de carga.
-    const open = van && !half && settings.opening && !hand && race.trek && van.seen < o.stage! ? openWith(o.stage!, o.crew.map((c) => c.name)) : [];
+    const open = van && !half && settings.opening && !hand && race.trek && van.seen < o.stage! ? openWith(o.stage!, o.crew.map((c) => c.name), o.year) : [];
     if (open.length < 2) return ready();
     van!.seen = o.stage!; keepConvoy();
     presentStage(race, null, { open, first: false, locked: false, short: true }, () => { if (!link) return; void openLoading($('load'), map, true); $('load').hidden = false; ready(); });
@@ -2143,7 +2164,7 @@ function presentStage(r: Race, event: DakartEvent | null = null, part: Chapter |
     keys: () => mode === 'demo' ? toPlay() : fingers ? 'Toca la pantalla para seguir' : event ? (device === 'mando' ? `${btn('B')}: otra toma · ${btn('Start')}: a la sala` : device === 'celular' ? 'Un botón: otra toma' : 'B: otra toma · Enter: a la sala') : (device === 'mando' ? `${btn('B')}: seguir · ${btn('Start')}: a la largada` : device === 'celular' ? 'Un botón: seguir' : 'B: seguir · Enter: a la largada'),
     muted: () => muted,
     nobody: mode === 'demo',
-    end() { const back = pre; if (part && !then && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); store.set('rally', JSON.stringify(career)); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); else if (mode === 'demo') openTv('grande'); else then?.(); },
+    end() { const back = pre; if (part && !then && opening?.whole && career) { career.shown = Math.max(career.shown, career.stage + 1); keepCareer(); } opening = null; stage.eve = false; stage.tv = null; stage.talking = -1; held.clear(); if (mode === 'race') sound?.music(0.34); last = performance.now(); if (back) showMenu(show ? 'publico' : 'sala'); else if (mode === 'demo') openTv('grande'); else then?.(); },
   }, event && { event, left: () => event.at - (link?.clock ?? Date.now()), crew: () => link?.crew ?? [], gather, eyes: () => link?.sala?.eyes ?? 0, me: link?.id ?? 0 }, part);
 }
 function finish(): void {
@@ -2169,12 +2190,12 @@ function finish(): void {
   if (career && rally) {
     outcome = kind === 'rally' ? settle(career, race) : bonus(career, race);
     if (kind === 'rally' && outcome) gift = reach(progress, career.stage);
-    store.set('rally', JSON.stringify(career));
+    keepCareer();
   }
   store.set('historia', JSON.stringify(progress));
   account?.touch();
   // Quien llegó también puede mirar cómo terminan los demás.
-  if (kind === 'rally' && outcome && career?.stage === DAYS && race.arrival) return gala();
+  if (kind === 'rally' && outcome && career && complete(career) && race.arrival) return gala();
   if (out) toTent(); else if (running(race)) { tent = true; calm = 0; }
   done();
 }

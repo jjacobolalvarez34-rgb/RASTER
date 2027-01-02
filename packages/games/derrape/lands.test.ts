@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LANDS } from './lands.ts';
 import { landById } from './rally-lands.ts';
-import { TREK_IDS } from './maps.ts';
+import { RALLY_IDS, TREK_IDS } from './maps.ts';
 import { noInput } from './physics.ts';
 import { along, autopilot, newRace, tickRace } from './race.ts';
 import { STEP, type Track } from './track.ts';
@@ -51,6 +51,7 @@ describe('Las tierras de la Travesía', () => {
     expect(get('nevado').world!.hitos.map((h) => h.name)).toEqual(landById('nevado').stops.slice(1).map((s) => s.name));
   }, 120_000);
   it.each(['nevado', 'duna'])('%s: hitos separados y en seco, y tres rutas que un carro puede hacer', (id) => sound(get(id)), 120_000);
+  it.each(RALLY_IDS[2027])('%s, del Rally 2027: hitos separados y en seco, y tres rutas que un carro puede hacer', (id) => sound(buildTrek(id)), 120_000);
   it.each(['nevado', 'duna'])('%s: se puede terminar', (id) => driveable(get(id)), 240_000);
   it('en el Nevado hay nieve, hielo y páramo; la Gran Duna baja más de 400 m hasta el mar', () => {
     const w = get('nevado').world!, seen = new Set<string>();

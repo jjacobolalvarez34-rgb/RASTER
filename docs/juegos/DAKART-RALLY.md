@@ -1,6 +1,6 @@
-# DAKART — el rally: guion y reglas
+# DAKART — el Rally 2026: guion y reglas
 
-**Estado:** las catorce etapas se pueden correr, desde el 2026-12-26 (D-158). Desde el 2026-12-27 todo lo que se dice tiene voz (D-175) y también se lee en pantalla. Si cambia una frase, hay que volver a grabarla.
+**Estado:** las catorce etapas se pueden correr, desde el 2026-12-26 (D-158). Desde el 2026-12-27 todo lo que se dice tiene voz (D-175) y también se lee en pantalla. Si cambia una frase, hay que volver a grabarla. Desde el 2027-01-02 se llama **Rally 2026**, porque hay otro: el [Rally 2027](DAKART-RALLY-2027.md) (D-210). No cambió nada de lo que trae.
 
 ## Cómo funciona
 - **Un rally de 14 etapas** contra los mismos siete rivales. Cada etapa es su propio mundo de ocho kilómetros.
@@ -64,6 +64,18 @@ Todo el guion es dato: las tres primeras etapas en `packages/games/derrape/rally
 - Algo nuevo que pueda pasar: una condición más en `When` o una acción más en `Act` (`tale.ts`).
 - Algo que deba recordarse: una marca en `flags`. Se guarda sola con el rally y puede cambiar frases, conversaciones y conductas.
 - Lo que se lleva entre etapas y el campamento: `career.ts` y `rally-camp.ts`.
+
+## La premiación (D-187)
+
+Sale sola al terminar la etapa 14 y se puede volver a ver desde el campamento. Código en `ceremony.ts`.
+
+1. **La playa:** la cámara llega al campamento de la última meta.
+2. **Las cuentas:** el puesto en cada etapa, la general, el tiempo total, a cuántos ayudó y cuántos carros usó.
+3. **La gente:** los siete rivales, cada uno con su despedida grabada. Nadia cierra.
+4. **El podio:** tercero, segundo y primero de la tabla general, con papelitos y público. El nombre sale cuando lo dicen.
+5. **Doña Berta** y el cierre de Chucho.
+
+Con cada toque se pasa a la escena que sigue. Las frases nuevas de Chucho y Marisol salen en letras hasta que se graben: están en [DAKART-VOCES.md](DAKART-VOCES.md).
 
 ## Etapa 1: Noche de sal
 
@@ -695,18 +707,6 @@ Todo el guion es dato: las tres primeras etapas en `packages/games/derrape/rally
 | Llegas | Doña Berta | Cinco. |
 |  | Chucho Ibáñez | ¡TERMINÓ EL DAKART! ¡CATORCE ETAPAS! ¡Señoras y señores, qué viaje! |
 |  | Doña Berta | Apaga el motor. Escucha. …Ya no hay que ir a ningún lado. |
-
-## La premiación (D-187)
-
-Sale sola al terminar la etapa 14 y se puede volver a ver desde el campamento. Código en `ceremony.ts`.
-
-1. **La playa:** la cámara llega al campamento de la última meta.
-2. **Las cuentas:** el puesto en cada etapa, la general, el tiempo total, a cuántos ayudó y cuántos carros usó.
-3. **La gente:** los siete rivales, cada uno con su despedida grabada. Nadia cierra.
-4. **El podio:** tercero, segundo y primero de la tabla general, con papelitos y público. El nombre sale cuando lo dicen.
-5. **Doña Berta** y el cierre de Chucho.
-
-Con cada toque se pasa a la escena que sigue. Las frases nuevas de Chucho y Marisol salen en letras hasta que se graben: están en [DAKART-VOCES.md](DAKART-VOCES.md).
 
 ## La última playa, después de la etapa 14
 

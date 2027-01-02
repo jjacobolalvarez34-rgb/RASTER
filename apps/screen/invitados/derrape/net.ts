@@ -240,7 +240,7 @@ export class Link {
     this.ws = ws;
     ws.binaryType = 'arraybuffer';
     const slow = setTimeout(() => ws.close(), 6000);
-    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, rally: true, rules: true, gear: gear(), ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
+    ws.onopen = () => { ws.send(JSON.stringify({ t: 'hola', v: VERSION, key: this.key, cap: MAX_CREW, rally: true, years: [2026, 2027], rules: true, gear: gear(), ...this.me, ...(this.watch ? { ver: true } : {}) } satisfies ToRoom)); this.echo(); };
     ws.onmessage = (e: MessageEvent<string | ArrayBuffer>) => {
       if (this.done || ws !== this.ws) return;
       if (typeof e.data !== 'string') { for (const v of unpackAll(e.data)) { if (this.watch && this.run?.luck !== undefined) this.sync(v[N.time]!); this.on.carro(v); } return; }

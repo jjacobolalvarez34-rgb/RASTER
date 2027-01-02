@@ -51,11 +51,13 @@ export function sayWhy(status: number, v: unknown): string {
 /** Lee una fila de la cuenta sin confiar en ella. */
 export function readSave(v: unknown): Save | null {
   if (!v || typeof v !== 'object') return null;
-  const q = v as { name?: unknown; look?: Partial<Look> | null; progress?: unknown; rally?: unknown }, l = q.look ?? {};
+  const q = v as { name?: unknown; look?: Partial<Look> | null; progress?: unknown; rally?: unknown; next?: unknown }, l = q.look ?? {};
   const text = (s: unknown): string => (typeof s === 'string' ? s : '');
   return {
     look: { name: cleanName(text(q.name)), car: text(l.car), paint: Number.isInteger(l.paint) ? l.paint! : 0, land: text(l.land), tunes: l.tunes && typeof l.tunes === 'object' ? l.tunes : {} },
     progress: readProgress(JSON.stringify(q.progress ?? null)), rally: readCareer(JSON.stringify(q.rally ?? null)),
+    // El de 2027 va dentro del mismo campo, para no cambiar la tabla de la cuenta (D-210).
+    next: readCareer(JSON.stringify(q.next ?? (q.rally as { next?: unknown } | null)?.next ?? null)),
   };
 }
 
@@ -128,14 +130,14 @@ export class Account {
     if (!cloud && last.mine) last = { mine: false, save: null };
     const here = this.home.read(), named = !cloud && this.home.unnamed() ? await this.pulsoName(s) : '';
     const out = join(named ? { ...here, look: { ...here.look, name: named } } : here, last.save, cloud), { name, ...look } = out.look;
-    await this.ask(`${TABLE}?on_conflict=owner`, { token: s.token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { owner: s.uid, name, look, progress: out.progress, rally: out.rally } });
+    await this.ask(`${TABLE}?on_conflict=owner`, { token: s.token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { owner: s.uid, name, look, progress: out.progress, rally: out.next ? { ...out.rally, next: out.next } : out.rally } });
     if (this.session?.uid !== s.uid) return;
     // Salió a correr mientras tanto: lo de aquí se junta al volver, con la cuenta ya al día.
     if (!this.home.ready()) { this.waiting = true; return; }
     // Lo que se haya hecho mientras contestaba la nube se suma encima, y sube en la vuelta que sigue.
     const end = join(this.home.read(), here, out);
     this.home.write(end);
-    try { localStorage.setItem(LAST, JSON.stringify({ uid: s.uid, name, look, progress: out.progress, rally: out.rally })); } catch { /* sin espacio */ }
+    try { localStorage.setItem(LAST, JSON.stringify({ uid: s.uid, name, look, progress: out.progress, rally: out.rally, next: out.next })); } catch { /* sin espacio */ }
     if (!same(end, out)) this.again = true;
   }
   /** Quien ya tiene nombre en PULSO entra aquí con el mismo. */

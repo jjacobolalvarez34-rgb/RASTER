@@ -53,7 +53,7 @@ export const ON_AIR: Record<OnAir, Quality> = {
 };
 
 export interface Thing { mesh: Mesh; m: Mat; paint?: V3; paint2?: V3; brake?: number; front?: number; indoor?: boolean; hurt?: number; shadow?: boolean; skin?: Skin; wheel?: boolean; floor?: number; dirt?: number; dents?: Float32Array; cracks?: Float32Array; /** Pieza de adentro: el carro, las medidas de sus ventanas y la luz de los relojes. */ room?: { car: Mat; box: Float32Array } }
-export interface Light { p: V3; c: V3; reach: number }
+export interface Light { p: V3; c: V3; reach: number; /** Alumbra, pero no deja halo en el aire: es de relleno y ahí no hay ninguna lámpara. */ bare?: boolean }
 export interface Shot {
   eye: V3;
   to: V3;
@@ -399,7 +399,7 @@ export class Renderer {
     for (let i = 0; i < Math.min(6, near.length); i++) {
       const { l } = near[i]!;
       this.lightP.set([...l.p, l.reach], i * 4);
-      this.lightC.set([...l.c, 1], i * 4);
+      this.lightC.set([...l.c, l.bare ? 0 : 1], i * 4);
     }
   }
 

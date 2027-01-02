@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { newCareer } from './career.ts';
+import { newCareer, readCareer } from './career.ts';
 import { best, gained, join, same, type Save } from './save.ts';
 import { newProgress, type Progress } from './story.ts';
 
 const prog = (o: Partial<Progress>): Progress => ({ ...newProgress(), ...o });
-const save = (o: Partial<Save> = {}): Save => ({ look: { name: 'Ana', car: 'colibri', paint: 0, land: 'co', tunes: {} }, progress: newProgress(), rally: null, ...o });
+const save = (o: Partial<Save> = {}): Save => ({ look: { name: 'Ana', car: 'colibri', paint: 0, land: 'co', tunes: {} }, progress: newProgress(), rally: null, next: null, ...o });
 
 describe('DAKART: juntar este equipo con la cuenta', () => {
   it('se queda con lo mejor de los dos', () => {
@@ -40,6 +40,12 @@ describe('DAKART: juntar este equipo con la cuenta', () => {
   it('un rally empezado de nuevo aquí no lo pisa el viejo de la cuenta', () => {
     const old = { ...newCareer('colibri'), stage: 7 }, again = newCareer('sapo');
     expect(join(save({ rally: again }), save({ rally: old }), save({ rally: old })).rally).toBe(again);
+  });
+  it('los dos rallys van cada uno por su lado, y lo guardado antes es del de 2026', () => {
+    const a = newCareer('toro', 2027), here = save({ rally: { ...newCareer('sapo'), stage: 3 }, next: { ...a, stage: 2 } });
+    expect(join(here, save(), save({ next: { ...a, stage: 5 } }))).toMatchObject({ rally: { year: 2026, stage: 3 }, next: { year: 2027, stage: 5 } });
+    expect(readCareer('{"v":1,"car":"mula","stage":9}')).toMatchObject({ year: 2026, stage: 9 });
+    expect(readCareer('{"v":1,"car":"mula","year":2027,"stage":14}')).toMatchObject({ year: 2027, stage: 10 });
   });
   it('el orden en que la base devuelve las llaves no cuenta como cambio', () => {
     expect(same({ a: 1, b: { c: [1, 2], d: 2 } }, { b: { d: 2, c: [1, 2] }, a: 1 })).toBe(true);

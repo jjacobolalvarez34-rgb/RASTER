@@ -45,6 +45,7 @@ export type PropKind =
   | 'dividivi'
   | 'frailejon'
   | 'montonsal'
+  | 'camello'
   | 'carpa';
 
 /** Una clase de adorno: cada cuántos metros sale, a qué distancia del borde de la vía y qué tan grande. */
@@ -427,5 +428,12 @@ export const mapById = (id: string): MapDef => MAPS.find((m) => m.id === id) ?? 
 
 /** Las tierras de la Travesía, por su nombre interno. Están aquí para que la sala no tenga que cargar los relieves. */
 export const TREK_IDS: readonly string[] = ['travesia', 'nevado', 'duna'];
-/** Las etapas del rally, en orden. */
-export const RALLY_IDS: readonly string[] = Array.from({ length: 14 }, (_, i) => `rally${i + 1}`);
+/** De qué año es un rally (D-210). Cada uno tiene su tierra, su historia y su partida guardada. */
+export type Year = 2026 | 2027;
+export const YEARS: readonly Year[] = [2027, 2026];
+/** Cuántas etapas tiene cada uno. */
+export const DAYS: Record<Year, number> = { 2026: 14, 2027: 10 };
+const ids = (year: Year, head: string): readonly string[] => Array.from({ length: DAYS[year] }, (_, i) => `${head}${i + 1}`);
+/** Las etapas de cada rally, en orden. */
+export const RALLY_IDS: Record<Year, readonly string[]> = { 2026: ids(2026, 'rally'), 2027: ids(2027, 'arabia') };
+export const isYear = (v: unknown): v is Year => v === 2026 || v === 2027;

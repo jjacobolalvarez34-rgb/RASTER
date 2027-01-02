@@ -334,8 +334,9 @@ export function common(nick: string): string | null {
 export const LAND: Record<string, string> = {
   bosque: 'selva', canon: 'canon', costa: 'costa', sal: 'sal', travesia: 'desierto', nevado: 'nieve', duna: 'desierto', selva: 'selva', nieve: 'nieve', volcan: 'volcan', ciudad: 'ciudad',
   rally1: 'desierto', rally2: 'nieve', rally3: 'desierto', rally4: 'canon', rally5: 'sal', rally6: 'selva', rally7: 'desierto', rally8: 'volcan', rally9: 'canon', rally10: 'nieve', rally11: 'selva', rally12: 'costa', rally13: 'nieve', rally14: 'costa',
+  arabia1: 'costa', arabia2: 'canon', arabia3: 'canon', arabia4: 'desierto', arabia5: 'desierto', arabia6: 'canon', arabia7: 'desierto', arabia8: 'desierto', arabia9: 'selva', arabia10: 'costa',
 };
 /** Pistas donde llueve siempre. */
-export const WET: ReadonlySet<string> = new Set(['bosque', 'ciudad', 'rally6', 'rally11']);
+export const WET: ReadonlySet<string> = new Set(['bosque', 'ciudad', 'rally6', 'rally11', 'arabia9']);
 /** Cómo se nombra un carro. */
 export const carName = (name: string): string => `${/^(Mula|Avispa|Iguana)$/.test(name) ? 'La' : 'El'} ${name}`;

@@ -5,7 +5,7 @@ import type { Prop } from './track.ts';
 import { rng } from './util.ts';
 import { cellAt, PLOT, PLOTS, SIDE, worldY, type World } from './world.ts';
 
-export interface Town { /** Qué hito es (1 = el primero). */ at: number; /** Metros de calle, contados desde la plaza hacia cada lado. */ long: number; /** Abandonado: sin luces ni gente. */ empty?: boolean }
+export interface Town { /** Qué hito es (1 = el primero). */ at: number; /** Metros de calle, contados desde la plaza hacia cada lado. */ long: number; /** Abandonado: sin luces ni gente. */ empty?: boolean; /** Cuánto más inclinado puede ser el sitio de una casa: 1 es lo normal. Las de montaña traen la base honda. */ hang?: number }
 type Path = { xs: number[]; zs: number[] };
 /** De la mitad de la calle al centro de la primera casa. Deja nueve metros libres a cada lado. */
 const FRONT = 13.2, EACH = 10;
@@ -27,7 +27,7 @@ export function raise(w: World, town: Town, seed: number, paths: readonly Path[]
     // En una ladera la casa quedaría volando o enterrada: se asienta a media altura, sobre su base de piedra.
     const ys = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => worldY(w, x + u! * girth * 0.8, z + v! * girth * 0.8)), low = Math.min(...ys);
     const high = Math.max(...ys);
-    if (high - low > 1.2 + girth * 0.3 || low < w.waterY + 1) return false;
+    if (high - low > (1.2 + girth * 0.3) * (town.hang ?? 1) || low < w.waterY + 1) return false;
     made.push({ kind, x, y: girth > 3 ? low + (high - low) * 0.45 : low - 0.05, z, s: i * step, d, size, rot: d > 0 ? h : h + Math.PI, r: girth, tint: r() });
     return true;
   };

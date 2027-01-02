@@ -3,6 +3,7 @@
 
 import type { DakartEvent } from './event.ts';
 import type { Cause } from './fault.ts';
+import type { Year } from './maps.ts';
 import type { Racer } from './race.ts';
 
 export const VERSION = 1;
@@ -76,7 +77,7 @@ export interface Mate {
 /** El tiempo que vale: la llegada con sus penalizaciones. 0 = no ha llegado. */
 export const official = (m: { finish: number; fine?: number }): number => (m.finish ? Math.max(0.1, m.finish + (m.fine ?? 0)) : 0);
 /** Lo que sabe hacer una sala. Las que se publicaron antes no lo dicen: el juego no ofrece lo que ahí no existe. */
-export type Can = 'saca' | 'bots' | 'rally' | 'reglas' | 'voz' | 'puestos';
+export type Can = 'saca' | 'bots' | 'rally' | 'rally27' | 'reglas' | 'voz' | 'puestos';
 /** Los puestos de quien no maneja (D-193). */
 export type Post = 'copi' | 'tele';
 /** Lo que el copiloto le canta al piloto. */
@@ -90,8 +91,9 @@ export const CALM = 250;
 export const MAX_VOICE = 8;
 /** Letras que caben en el mensaje con el que dos juegos se encuentran para hablarse directo. */
 export const CABLE = 8000;
-/** El rally de la sala: la etapa que sigue (desde 0) y cuántas se han corrido. */
-export interface Tour { stage: number; ran: number }
+/** El rally de la sala: la etapa que sigue (desde 0), cuántas se han corrido y cuál rally es (sin decirlo, el de 2026). */
+export interface Tour { stage: number; ran: number; year?: Year }
+export const yearOf = (t: { year?: Year } | undefined): Year => t?.year ?? 2026;
 /** Segundos que se le suman, sobre el último en llegar, a quien no termina una etapa del rally con amigos. */
 export const LAG = 5 * 60;
 export type Phase = 'espera' | 'carga' | 'carrera';
@@ -100,7 +102,7 @@ export type FromRoom =
   | { t: 'hola'; id: number; code: string; now: number }
   | { t: 'sala'; can?: Can[]; rally?: Tour; host: number; phase: Phase; map: string; level: string; crew: Mate[]; /** Es un evento que todavía no sale: nadie lo manda y tiene hora. */ event?: DakartEvent; /** Cuántos la están viendo. */ eyes?: number; /** Cuántos caben. */ max?: number; /** Es la carrera de uno solo: se puede ver, no entrar a correr. */ solo?: boolean; /** Sale en la lista de carreras abiertas de internet. */ open?: boolean }
   /** `luck` solo viene en la carrera de uno solo: de qué número salieron los hitos, o null si son los de la campaña. */
-  | { t: 'arranca'; /** Quién lleva los carros de la máquina. */ drive?: number; /** Es esta etapa del rally. */ stage?: number; /** Con ayuda y penalizaciones: todos los juegos de la sala las conocen. */ rules?: boolean; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
+  | { t: 'arranca'; /** Quién lleva los carros de la máquina. */ drive?: number; /** Es esta etapa del rally. */ stage?: number; year?: Year; /** Con ayuda y penalizaciones: todos los juegos de la sala las conocen. */ rules?: boolean; map: string; level: string; seed: number; luck?: number | null; grid: { id: number; name: string; car: string; paint: number; land: string }[] }
   | { t: 'ya'; at: number }
   | { t: 'eco'; c: number; s: number }
   /** `old`: ya estaba golpeado cuando llegó quien mira. */
@@ -120,10 +122,10 @@ export type FromRoom =
   | { t: 'error'; why: Why };
 export type ToRoom =
   /** `ver`: viene a mirar la carrera, no a correr. `cap`: con cuántos sabe correr este juego. */
-  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean; cap?: number; /** Sabe correr el rally con amigos. */ rally?: boolean; /** Conoce la ayuda y las penalizaciones. */ rules?: boolean; /** Este equipo, para que un expulsado no vuelva a entrar. Solo lo ve la sala. */ gear?: string }
+  | { t: 'hola'; v: number; key: string; name: string; car: string; paint: number; land?: string; ver?: boolean; cap?: number; /** Sabe correr el rally con amigos. */ rally?: boolean; /** Cuáles trae. Sin esto, solo el de 2026. */ years?: number[]; /** Conoce la ayuda y las penalizaciones. */ rules?: boolean; /** Este equipo, para que un expulsado no vuelva a entrar. Solo lo ve la sala. */ gear?: string }
   | { t: 'yo'; name: string; car: string; paint: number; land?: string }
   /** `rally`: desde qué etapa se corre (vuelve a cero la tabla), o null para carreras sueltas. */
-  | { t: 'plan'; map: string; level: string; open?: boolean; rally?: number | null }
+  | { t: 'plan'; map: string; level: string; open?: boolean; rally?: number | null; /** De cuál rally es esa etapa. */ year?: Year }
   /** Prende o apaga su voz. */
   | { t: 'voz'; on: boolean }
   /** Escoge su puesto. `con`: de qué piloto es copiloto; sin él, del primero que esté solo. */

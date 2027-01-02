@@ -1,13 +1,12 @@
-// DAKART: el rally de catorce etapas (D-153). Lo que se lleva de una a otra: el carro golpeado, los repuestos, la tabla
+// DAKART: el rally por etapas (D-153, D-210). Lo que se lleva de una a otra: el carro golpeado, los repuestos, la tabla
 // general y lo que la historia recuerda. Aquí no se dibuja ni se guarda en disco.
 
 import { CARS } from './cars.ts';
 import { along, DENTS, PARTS, RIVALS, rank, type Race, type Racer } from './race.ts';
+import { DAYS, type Year } from './maps.ts';
 import { clamp } from './util.ts';
 import { official } from './wire.ts';
 
-/** Etapas del rally completo y las que ya se pueden correr. */
-export const DAYS = 14;
 /** Minutos que se le suman a quien no llega. */
 export const PENALTY = 15 * 60;
 /** Lo que arregla un repuesto en el campamento (de 0 a 1 de una parte). */
@@ -17,6 +16,8 @@ const FULL = 9;
 export interface Wear { health: number; parts: number[]; dents: number[]; wear: number; bent: number }
 export interface Career {
   v: 1;
+  /** Cuál rally es. Lo guardado antes de que hubiera dos es el de 2026. */
+  year: Year;
   /** Etapa que sigue, desde 0. */
   stage: number;
   /** El carro que se lleva, y cómo va. Los otros que ya corrieron esperan en el camión, como quedaron (D-164). */
@@ -35,8 +36,11 @@ export interface Career {
   shown: number;
 }
 export const fresh = (): Wear => ({ health: 100, parts: PARTS.map(() => 0), dents: Array.from({ length: DENTS * 4 }, () => 0), wear: 0, bent: 0 });
-export function newCareer(car: string): Career {
-  return { v: 1, stage: 0, car, body: fresh(), parked: {}, kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [], shown: 0 };
+/** Cuántas etapas tiene el rally que se corre. */
+export const daysOf = (c: { year: Year }): number => DAYS[c.year];
+export const done = (c: Career): boolean => c.stage >= daysOf(c);
+export function newCareer(car: string, year: Year = 2026): Career {
+  return { v: 1, year, stage: 0, car, body: fresh(), parked: {}, kits: 3, clock: Object.fromEntries([['yo', 0], ...RIVALS.map((v) => [v.name, 0] as const)]), flags: [], extras: [], places: [], shown: 0 };
 }
 const num = (v: unknown, a: number, b: number, or: number): number => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : or);
 function readWear(v: unknown): Wear {
@@ -48,16 +52,16 @@ export function readCareer(raw: string | null): Career | null {
   try {
     const o = JSON.parse(raw ?? 'null') as Partial<Career> | null;
     if (o?.v !== 1 || !CARS.some((c) => c.id === o.car)) return null;
-    const c = newCareer(o.car!), ints = (v: unknown, top: number): number[] => (Array.isArray(v) ? v : []).filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= top).slice(0, DAYS);
-    c.stage = Math.floor(num(o.stage, 0, DAYS, 0));
+    const c = newCareer(o.car!, o.year === 2027 ? 2027 : 2026), days = daysOf(c), ints = (v: unknown, top: number): number[] => (Array.isArray(v) ? v : []).filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= top).slice(0, days);
+    c.stage = Math.floor(num(o.stage, 0, days, 0));
     c.kits = Math.floor(num(o.kits, 0, FULL, 0));
     c.body = readWear(o.body);
     for (const q of CARS) { const w = (o.parked as Record<string, unknown> | undefined)?.[q.id]; if (w && q.id !== c.car) c.parked[q.id] = readWear(w); }
     for (const k of Object.keys(c.clock)) c.clock[k] = num(o.clock?.[k], 0, 1e6, 0);
     c.flags = (Array.isArray(o.flags) ? o.flags : []).filter((f): f is string => typeof f === 'string' && f.length < 60).slice(0, 200);
-    c.extras = ints(o.extras, DAYS); c.places = ints(o.places, 20);
+    c.extras = ints(o.extras, days); c.places = ints(o.places, 20);
     // Lo guardado antes de que esto existiera: lo ya corrido ya se vio.
-    c.shown = Math.floor(num(o.shown, 0, DAYS, c.stage));
+    c.shown = Math.floor(num(o.shown, 0, days, c.stage));
     return c;
   } catch { return null; }
 }
@@ -98,7 +102,7 @@ export function settle(c: Career, r: Race): Outcome | null {
   if (r.tale) { c.kits = clamp(r.tale.kits, 0, FULL); c.flags = [...r.tale.flags].filter((f) => !/^(varado|va) /.test(f)); }
   addKits(c, won);
   c.places[c.stage] = place;
-  c.stage = Math.min(DAYS, c.stage + 1);
+  c.stage = Math.min(daysOf(c), c.stage + 1);
   return { place, time: official(me), won, was, now: standing(c) };
 }
 /** Cierra una carrera extra: gasta el carro, y según el puesto da repuestos. Fuera de carrera no da nada. */

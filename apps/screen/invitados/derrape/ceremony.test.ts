@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DAYS, newCareer, type Career } from '../../../../packages/games/derrape/career.ts';
+import { DAYS } from '../../../../packages/games/derrape/maps.ts';
+import { newCareer, type Career } from '../../../../packages/games/derrape/career.ts';
 import { newRace, RIVALS } from '../../../../packages/games/derrape/race.ts';
 import { gridHeight } from '../../../../packages/games/derrape/track.ts';
 import { buildTrek } from '../../../../packages/games/derrape/trek.ts';
@@ -9,7 +10,7 @@ const r = newRace({ map: 'rally14', car: 'colibri', level: 'normal', seed: 4, ri
 /** Un rally terminado con el jugador en ese puesto. */
 const ended = (place: number, flags: string[] = []): Career => {
   const c = newCareer('colibri');
-  c.stage = DAYS; c.places = Array(DAYS).fill(place); c.flags = flags;
+  c.stage = DAYS[2026]; c.places = Array(DAYS[2026]).fill(place); c.flags = flags;
   RIVALS.forEach((v, i) => { c.clock[v.name] = 5000 + i * 100; });
   c.clock.yo = 5000 + (place - 1) * 100 - 50;
   return c;

@@ -111,6 +111,71 @@ const SOILS: Record<string, Soil> = {
     crust: ['#cfc3b2', '#e8e0d2'], brines: ['#b89f86', '#cdb9a0'], rim: '#f8f4ea', crustLayer: 'nieve', crustRough: [0.7, 0.45], brine: 0.5,
     grass: ['#8f8a48', '#c8b45e', '#6c7a46'], trail: '#6e5c48', tuft: 1.5, blade: ['#6a5a28', '#c0a050'],
   },
+  // El Rally 2027 (D-210), con el color que tiene la tierra de cada lugar.
+  marrojo: {
+    // Granito rosado y gris del Radua, arena de coral y la sabja casi blanca.
+    tones: ['#9a7468', '#b08a7a', '#85665e', '#c09c8a', '#775c58', '#a67e70', '#8f7870'], faded: '#bda89a',
+    dust: ['#a88a74', '#c4a88e', '#8c7c70'], loose: ['#c4ac86', '#dac6a0'], looseLayer: 'arena', cling: 0.66, ripple: 0.9, spark: 1.1,
+    crust: ['#cfc8bc', '#e2ded4'], brines: ['#b4c4b8', '#d0dcd0'], rim: '#fffcf4', crustLayer: 'nieve', crustRough: [0.5, 0.14], brine: 0.44,
+    grass: ['#63663f', '#8f8a58', '#4e5838'], trail: '#6c5a4c', tuft: 0.7,
+  },
+  hisma: {
+    tones: ['#a8482a', '#c8693a', '#7c3424', '#d98a52', '#98402a', '#b9582f', '#5f2c22', '#e0a06a', '#8c3a26'], faded: '#b88a70',
+    dust: ['#a05434', '#b87048', '#84503c'], loose: ['#b4562e', '#cc7546'], looseLayer: 'arena', cling: 0.7, ripple: 1.1, spark: 1,
+    crust: ['#d8c8b8', '#ece0d2'], brines: ['#c89a84', '#dcb8a0'], rim: '#f6ece0', crustLayer: 'nieve', crustRough: [0.66, 0.3], brine: 0.5,
+    grass: ['#6c6c40', '#928a54', '#525f3a'], trail: '#7c4630', tuft: 0.35,
+  },
+  ula: {
+    tones: ['#c48a54', '#dcaa70', '#ad7444', '#ecc894', '#9c643c', '#d49c62', '#b87c4a', '#f0d4a4'], faded: '#d4b48e',
+    dust: ['#a47a52', '#c09a70', '#8a6c54'], loose: ['#bf8c58', '#d6ac7a'], looseLayer: 'arena', cling: 0.66, ripple: 0.85, spark: 1,
+    crust: ['#d8ccbc', '#ece4d6'], brines: ['#c8b094', '#dcc8ac'], rim: '#f8f2e6', crustLayer: 'nieve', crustRough: [0.66, 0.3], brine: 0.5,
+    grass: ['#566838', '#868c50', '#40542c'], trail: '#7a5a3e', tuft: 0.9, blade: ['#2f4a1c', '#8c9a44'],
+  },
+  jaibar: {
+    // Basalto viejo, ya sin brillo, y la ceniza clara de los volcanes blancos.
+    tones: ['#353237', '#454045', '#2b2a2e', '#534a4a', '#3c383c', '#605452', '#242428'], faded: '#6c6464',
+    dust: ['#4c4646', '#665a56', '#544c4c'], loose: ['#8f8474', '#aca08c'], looseLayer: 'arena', cling: 0.72, ripple: 0.35, spark: 0.9,
+    crust: ['#d8ccbc', '#ece4d6'], brines: ['#c8b094', '#dcc8ac'], rim: '#f8f2e6', crustLayer: 'nieve', crustRough: [0.66, 0.3], brine: 0.5,
+    grass: ['#62663c', '#8c8a50', '#4c5436'], trail: '#39353a', tuft: 0.25,
+  },
+  nafud: {
+    tones: ['#8c5a40', '#a87252', '#744632', '#bc8a64', '#94644a', '#5f3a2c'], faded: '#b4907a',
+    dust: ['#a86c48', '#c48a62', '#8c6a54'], loose: ['#bf6434', '#d6844e'], looseLayer: 'arena', cling: 0.64, ripple: 1.25, spark: 1.15,
+    crust: ['#d8ccbc', '#ece4d6'], brines: ['#c8b094', '#dcc8ac'], rim: '#f8f2e6', crustLayer: 'nieve', crustRough: [0.66, 0.3], brine: 0.5,
+    grass: ['#566c34', '#7c8848', '#40582e'], trail: '#8a5436', tuft: 0.6, blade: ['#2f4a1c', '#8c9a44'],
+  },
+  tuwaiq: {
+    // Caliza: crema arriba, ocre en las capas blandas.
+    tones: ['#c8ac84', '#dcc49c', '#b0926a', '#ead8b4', '#a0825e', '#d2b68c', '#bc9c72', '#f0e2c4'], faded: '#d8c6a8',
+    dust: ['#b09672', '#ceb48e', '#988468'], loose: ['#c4a070', '#d8ba8c'], looseLayer: 'arena', cling: 0.66, ripple: 0.9, spark: 1,
+    crust: ['#dcd4c4', '#f0eadc'], brines: ['#c4b49c', '#d8ccb4'], rim: '#fbf6ea', crustLayer: 'nieve', crustRough: [0.62, 0.24], brine: 0.5,
+    grass: ['#70723f', '#9a9058', '#566238'], trail: '#806a50', tuft: 0.8, blade: ['#4c5426', '#b0a04c'],
+  },
+  vacio: {
+    tones: ['#a88460', '#c09c74', '#8c6c50', '#cfae84', '#987858'], faded: '#c4aa88',
+    dust: ['#a07a52', '#ba946a', '#907a60'], loose: ['#bb7646', '#d2965e'], looseLayer: 'arena', cling: 0.62, ripple: 1.3, spark: 1.3,
+    crust: ['#b0a698', '#c8c0b2'], brines: ['#9c9080', '#d0c6b4'], rim: '#fbf8f0', crustLayer: 'nieve', crustRough: [0.6, 0.18], brine: 0.42,
+    grass: ['#8a8450', '#b0a468', '#6c6c44'], trail: '#94704a', tuft: 0.08,
+  },
+  hima: {
+    tones: ['#8a5c44', '#a67456', '#6c4636', '#b88a68', '#7c5240', '#5a3c30', '#9a6a50'], faded: '#a88a74',
+    dust: ['#94704f', '#b08c68', '#7c6654'], loose: ['#cfa070', '#e4bf92'], looseLayer: 'arena', cling: 0.66, ripple: 0.9, spark: 1,
+    crust: ['#d8ccbc', '#ece4d6'], brines: ['#c8b094', '#dcc8ac'], rim: '#f8f2e6', crustLayer: 'nieve', crustRough: [0.66, 0.3], brine: 0.5,
+    grass: ['#74784a', '#a09a60', '#586442'], trail: '#5f4a3a', tuft: 0.6,
+  },
+  asir: {
+    tones: ['#6a5e54', '#7c7064', '#5a5048', '#8c8072', '#4e4640', '#74685c', '#968a7c'], faded: '#9a9184',
+    dust: ['#6e5a44', '#8a7254', '#5c5244'], loose: ['#6c5038', '#866648'], looseLayer: 'barro', cling: 0.6, ripple: 0.12, spark: 0.4,
+    crust: ['#7f97a4', '#a4b8c0'], brines: ['#4c6a7a', '#6c8894'], rim: '#c4d0d2', crustLayer: 'hielo', crustRough: [0.14, 0.04], brine: 0.6,
+    grass: ['#4a5f36', '#727c46', '#38502e'], trail: '#5c4834', tuft: 1.3, blade: ['#2a441c', '#84944a'],
+  },
+  tihama: {
+    // Lo último de la montaña, piedra negra de la costa y arena tostada.
+    tones: ['#6c584c', '#84705f', '#54463e', '#9c8470', '#453a36', '#786454'], faded: '#a8947e',
+    dust: ['#8c7058', '#a88a6c', '#72645a'], loose: ['#c29c6c', '#d6b68a'], looseLayer: 'arena', cling: 0.64, ripple: 1, spark: 1.1,
+    crust: ['#e0d8cc', '#f4f0e8'], brines: ['#b4c4b8', '#d0dcd0'], rim: '#fffcf4', crustLayer: 'nieve', crustRough: [0.5, 0.14], brine: 0.44,
+    grass: ['#5f663a', '#8e8a50', '#485a34'], trail: '#6a5644', tuft: 1, blade: ['#4a5424', '#a89c48'],
+  },
 };
 /** Lo mismo, como lo lee la tarjeta de video: cuatro números por renglón. */
 function packSoil(s: Soil): Float32Array {

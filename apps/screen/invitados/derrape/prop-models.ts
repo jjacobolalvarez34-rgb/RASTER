@@ -3,6 +3,7 @@
 
 import type { HazardKind, PropKind } from '../../../../packages/games/derrape/maps.ts';
 import { fbm, noise, rng } from '../../../../packages/games/derrape/util.ts';
+import { camel, house, watch } from './arabia-models.ts';
 import type { MeshData, V3 } from './gl.ts';
 import { hex, Shape, type Mat3 } from './mesh.ts';
 import type { Mood } from './moods.ts';
@@ -31,7 +32,7 @@ function rock(s: Shape, r: number, seed: number, rows: number, sides: number, m:
 }
 
 /** De algunas cosas hay varios modelos. Los cortes dicen cuánto sale cada uno: el primero va de 0 al primer corte. */
-const FORMS: Partial<Record<PropKind, number[]>> = { edificio: [1 / 3, 2 / 3], pino: [0.5], pinonevado: [0.5], roble: [0.6, 0.87], casa: [0.4, 0.62, 0.82] };
+const FORMS: Partial<Record<PropKind, number[]>> = { edificio: [1 / 3, 2 / 3], pino: [0.5], pinonevado: [0.5], roble: [0.6, 0.87], casa: [0.4, 0.62, 0.82], camello: [0.4, 0.75] };
 export const formOf = (p: { kind: PropKind; tint: number }): number => (FORMS[p.kind] ?? []).filter((cut) => p.tint >= cut).length;
 
 const BRICKS = ['#a4512f', '#b5714a', '#8c3f2c'].map(hex);
@@ -123,7 +124,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
     case 'palma':
     case 'frailejon':
       // La única tierra con agua y sin nada en el aire es la costa: ahí la palma es de coco.
-      tree(s, kind, far, form, !!mood.water && !mood.rain, mood.crown);
+      tree(s, kind, far, form, !!mood.water && !mood.rain && !mood.walls, mood.crown);
       break;
     case 'cactus': {
       const m: Mat3 = { color: hex('#4f6b34'), rough: 0.8, layer: 'hoja' }, sides = far ? 5 : 10, rib = (a: number): number => 1 + 0.1 * Math.cos(a * Math.PI * 2 * 5);
@@ -224,7 +225,9 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       s.tube([0, 0, -3.4], [0, 0.1, 3], 0.16, 0.22, 6).with({ t: [0, 0.6, 3.6], s: [0.8, 0.7, 1.2] }, () => s.blob(0.9, 5, 8));
       break;
     }
+    case 'camello': camel(s, far, form); break;
     case 'casa': {
+      if (mood.walls) { house(s, mood.walls, far, form, stone); break; }
       const snow = mood.snow, night = mood.head && !snow ? 0.2 : 0, wood: Mat3 = { color: hex(['#2f5d6e', '#6a3a22', '#7a2f24', '#3c5a3a'][form]!), rough: 0.7, glow: night, layer: 'corteza' }, wall: Mat3 = { color: snow ? hex('#6a4a34') : hex(['#d8cdb8', '#c9a06a', '#7fa3a0', '#b8604a'][form]!), rough: 0.85, glow: night, layer: snow ? 'corteza' : 'cal' }, roof: Mat3 = { color: hex('#a8553a'), rough: 0.85, layer: snow ? 'oxido' : 'teja' };
       s.use(wall).box(7, 3.4, 8, 0, 1.4, 0);
       // La base de piedra tapa el hueco cuando el terreno cae.
@@ -267,6 +270,7 @@ export function propModel(kind: PropKind, far: boolean, mood: Mood, down = false
       break;
     }
     case 'iglesia': {
+      if (mood.walls) { watch(s, mood.walls, far, stone); break; }
       // Encalada, con una torre y su campana. La puerta mira a la calle (−x).
       const lime: Mat3 = { color: hex('#e6dfce'), rough: 0.85, layer: 'cal' }, tile: Mat3 = { color: hex('#a8553a'), rough: 0.85, layer: 'teja' }, lit: Mat3 = mood.head ? lamp([1, 0.62, 0.28], 0.2) : { color: hex('#1b2129'), rough: 0.18 }, n = far ? 6 : 12;
       s.use(stone).box(13.3, 2.4, 7.3, 1.5, -1, 0).box(4.3, 2.4, 4.3, -4.2, -1, 0);

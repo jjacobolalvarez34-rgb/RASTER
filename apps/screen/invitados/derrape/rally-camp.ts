@@ -2,14 +2,16 @@
 
 import type { Row } from './menu.ts';
 import { carById } from '../../../../packages/games/derrape/cars.ts';
-import { broken, DAYS, mend, newCareer, standing, swap, table, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
+import { broken, done, mend, newCareer, standing, swap, table, type Career, type Outcome } from '../../../../packages/games/derrape/career.ts';
 import { mapById } from '../../../../packages/games/derrape/maps.ts';
 import { PARTS } from '../../../../packages/games/derrape/race.ts';
-import { campOf, extraOf, stageOf, talksOf, voiceOf } from '../../../../packages/games/derrape/rally.ts';
+import { campOf, extraOf, RALLIES, stageOf, talksOf, voiceOf, type Rally } from '../../../../packages/games/derrape/rally.ts';
 import { prizeOf } from '../../../../packages/games/derrape/story.ts';
 
 export interface Desk {
   career: () => Career | null;
+  /** El rally que se escogió en el menú. */
+  rally: () => Rally;
   keep: (c: Career) => void;
   car: () => string;
   /** Los carros que ya se ganaron, y el que acaba de entregar la última etapa. */
@@ -47,21 +49,21 @@ export function rallyScreens(d: Desk): Record<string, { title: string | (() => s
   let wipe = false;
   return {
     rally: {
-      title: () => (d.career() ? campOf(now()).camp : 'Rally'), back: 'carreras',
-      sub: () => (d.career() ? campOf(now()).brief : `Un rally de ${DAYS} etapas contra los mismos siete rivales. Cada etapa que pases te entrega un carro nuevo. Los golpes de una etapa siguen ahí en la próxima.`),
+      title: () => (d.career() ? campOf(now()).camp : d.rally().name), back: 'carreras',
+      sub: () => (d.career() ? campOf(now()).brief : `${d.rally().about} Corres contra siete rivales. Las etapas te van entregando carros, y los golpes de una siguen ahí en la próxima.`),
       rows: () => {
         const c = d.career();
-        if (!c) return [{ name: 'Empezar el rally', as: 'corre', go: () => { d.keep(newCareer(d.car())); d.show('rally'); } }, { name: 'Carro', tip: 'Con el que sales. En cada campamento lo puedes cambiar por otro de los que ganes.', value: () => carById(d.car()).name, go: () => d.garage() }, { name: 'Volver', as: 'atras', go: () => d.back('carreras') }];
-        const s = stageOf(c), x = extraOf(c), talks = talksOf(c);
+        if (!c) return [{ name: 'Empezar el rally', as: 'corre', go: () => { d.keep(newCareer(d.car(), d.rally().year)); d.show('rally'); } }, { name: 'Carro', tip: 'Con el que sales. En cada campamento lo puedes cambiar por otro de los que ganes.', value: () => carById(d.car()).name, go: () => d.garage() }, { name: 'Volver', as: 'atras', go: () => d.back('carreras') }];
+        const s = stageOf(c), x = extraOf(c), talks = talksOf(c), far = !!s?.alone;
         const was = wipe; wipe = false;
         return [
           ...(s ? [{ name: `Correr la etapa ${c.stage + 1}`, as: 'corre' as const, tip: prize(c), go: () => d.race('rally', s.map) }, d.level()] : [{ name: 'Ver la premiación', as: 'corre' as const, go: () => d.gala() }]),
-          ...(d.cars().length > 1 ? [{ name: 'Carro', group: CAMP, tip: 'Cada uno conserva sus golpes. El que no has usado sale entero.', value: () => carById(c.car).name, turn: (k: 1 | -1) => { const l = d.cars(), i = l.indexOf(c.car); swap(c, l[(i + k + l.length) % l.length]!); d.keep(c); d.show('rally', d.row()); } }] : []),
-          { name: 'Taller', group: CAMP, value: () => `carro ${state(c)}, ${kitText(c.kits)}`, go: () => d.show('rally-taller') },
-          ...(s ? [{ name: 'Puesta a punto', group: CAMP, tip: `Llantas, suspensión y caja. Para esta etapa conviene: <b>${d.advice(s.map)}</b>.`, value: d.setup, go: () => d.bench(s.map) }] : []),
+          ...(d.cars().length > 1 && !far ? [{ name: 'Carro', group: CAMP, tip: 'Cada uno conserva sus golpes. El que no has usado sale entero.', value: () => carById(c.car).name, turn: (k: 1 | -1) => { const l = d.cars(), i = l.indexOf(c.car); swap(c, l[(i + k + l.length) % l.length]!); d.keep(c); d.show('rally', d.row()); } }] : []),
+          far ? { name: 'Taller', group: CAMP, tip: 'El camión de Doña Berta no llega hasta aquí. Sales como llegaste, y los repuestos que lleves sirven en los hitos.', value: () => 'no hay', off: () => true } : { name: 'Taller', group: CAMP, value: () => `carro ${state(c)}, ${kitText(c.kits)}`, go: () => d.show('rally-taller') },
+          ...(s && !far ? [{ name: 'Puesta a punto', group: CAMP, tip: `Llantas, suspensión y caja. Para esta etapa conviene: <b>${d.advice(s.map)}</b>.`, value: d.setup, go: () => d.bench(s.map) }] : []),
           ...(x ? [{ name: 'Carrera extra', group: CAMP, value: () => mapById(x.map).name, go: () => d.show('rally-extra') }] : []),
           ...(talks.length ? [{ name: 'Conversar', group: CAMP, value: () => String(talks.length), go: () => d.show('rally-gente') }] : []),
-          { as: 'menor', name: was ? 'Borrar este rally y empezar otro' : 'Empezar de nuevo', go: () => { if (was) { d.keep(newCareer(d.car())); d.show('rally'); } else { wipe = true; d.show('rally', d.row()); } } },
+          { as: 'menor', name: was ? 'Borrar este rally y empezar otro' : 'Empezar de nuevo', go: () => { if (was) { d.keep(newCareer(d.car(), c.year)); d.show('rally'); } else { wipe = true; d.show('rally', d.row()); } } },
           { name: 'Volver', as: 'atras', go: () => d.back('carreras') },
         ];
       },
@@ -87,10 +89,10 @@ export function rallyScreens(d: Desk): Record<string, { title: string | (() => s
       info: () => (talksOf(now())[d.row()]?.lines ?? []).map((l) => `<p class="said">${d.esc(l)}</p>`).join(''),
     },
     'rally-fin': {
-      title: () => { const o = d.outcome(), n = d.career()?.stage === DAYS ? standing(now()) : 0; return n ? (n === 1 ? 'Ganaste el rally' : `${n}.º en el rally`) : !o ? 'Fuera de carrera' : o.place === 1 ? 'Ganaste' : `${o.place}.º puesto`; }, back: 'rally',
-      sub: () => { const o = d.outcome(), c = now(); return c.stage === DAYS ? campOf(c).brief : !o ? 'No llegaste. La etapa se repite, y el carro vuelve a quedar como estaba al salir.' : 'time' in o ? `Etapa ${c.stage} completa en ${d.clock(o.time)}. ${o.now < o.was ? `Subes del ${o.was}.º al ${o.now}.º en la general.` : o.now > o.was && c.stage > 1 ? `Bajas del ${o.was}.º al ${o.now}.º en la general.` : `Vas de ${o.now}.º en la general.`}` : o.won ? 'El carro vuelve como quedó.' : 'Esta vez no hubo premio. El carro vuelve como quedó.'; },
+      title: () => { const o = d.outcome(), n = done(now()) ? standing(now()) : 0, r = RALLIES[now().year].name; return n ? (n === 1 ? `Ganaste el ${r}` : `${n}.º en el ${r}`) : !o ? 'Fuera de carrera' : o.place === 1 ? 'Ganaste' : `${o.place}.º puesto`; }, back: 'rally',
+      sub: () => { const o = d.outcome(), c = now(); return done(c) ? campOf(c).brief : !o ? 'No llegaste. La etapa se repite, y el carro vuelve a quedar como estaba al salir.' : 'time' in o ? `Etapa ${c.stage} completa en ${d.clock(o.time)}. ${o.now < o.was ? `Subes del ${o.was}.º al ${o.now}.º en la general.` : o.now > o.was && c.stage > 1 ? `Bajas del ${o.was}.º al ${o.now}.º en la general.` : `Vas de ${o.now}.º en la general.`}` : o.won ? 'El carro vuelve como quedó.' : 'Esta vez no hubo premio. El carro vuelve como quedó.'; },
       rows: () => { const c = now(), s = stageOf(c); const g = d.gift(); return [...(!d.outcome() && s ? [{ name: 'Repetir la etapa', as: 'corre' as const, go: () => d.race('rally', s.map) }] : []), ...(g && g !== c.car && s ? [{ name: `Seguir con el ${carById(g).name}`, tip: 'Sale entero. El otro queda guardado como está.', go: () => { swap(c, g); d.keep(c); d.show('rally'); } }] : []), ...(s ? [] : [{ name: 'Ver la premiación otra vez', go: () => d.gala() }]), { name: s ? 'Al campamento' : 'A la última playa', tip: s ? '' : 'Todavía hay con quién hablar.', go: () => d.show('rally') }, ...d.film()]; },
-      info: () => { const o = d.outcome(), c = now(), g = d.gift(); return `${g ? `<p class="prize"><span>Carro nuevo</span><b>${carById(g).name}</b>${carById(g).line}</p>` : ''}${o?.won ? `<p>Ganaste <b>${kitText(o.won)}</b>. Quedas con ${c.kits}.</p>` : ''}${(o && 'time' in o) || c.stage === DAYS ? board(c) : ''}`; },
+      info: () => { const o = d.outcome(), c = now(), g = d.gift(); return `${g ? `<p class="prize"><span>Carro nuevo</span><b>${carById(g).name}</b>${carById(g).line}</p>` : ''}${o?.won ? `<p>Ganaste <b>${kitText(o.won)}</b>. Quedas con ${c.kits}.</p>` : ''}${(o && 'time' in o) || done(c) ? board(c) : ''}`; },
     },
   };
 }

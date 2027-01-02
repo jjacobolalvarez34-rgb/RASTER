@@ -104,6 +104,7 @@ export const ADVICE: Record<string, Preset> = {
   bosque: 'barro', canon: 'desierto', costa: 'fabrica', sal: 'desierto', selva: 'barro', nieve: 'nieve', refineria: 'asfalto', volcan: 'piedra', ciudad: 'asfalto',
   travesia: 'desierto', nevado: 'nieve', duna: 'desierto',
   rally1: 'desierto', rally2: 'nieve', rally3: 'desierto', rally4: 'desierto', rally5: 'desierto', rally6: 'barro', rally7: 'piedra', rally8: 'desierto', rally9: 'desierto', rally10: 'nieve', rally11: 'barro', rally12: 'barro', rally13: 'nieve', rally14: 'barro',
+  arabia1: 'desierto', arabia2: 'desierto', arabia3: 'desierto', arabia4: 'piedra', arabia5: 'desierto', arabia6: 'desierto', arabia7: 'desierto', arabia8: 'desierto', arabia9: 'barro', arabia10: 'desierto',
 };
 /** El ajuste listo que lleva puesto, si no le han movido nada. El alerón va aparte: es de gusto. */
 export const readyOf = (t: Tune): Preset | null => (Object.keys(READY) as Preset[]).find((k) => sameTune({ ...READY[k].tune, wing: t.wing }, t)) ?? null;

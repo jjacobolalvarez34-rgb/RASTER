@@ -44,6 +44,19 @@ const TOMAS = {
   'lava': { mapa: 'rally8', en: 7985, v: 26, seg: 8, filas: [[-12, 3], [12, -3], [25, 3]], cam: (t, u, k) => { const a = 2.8 - 1.8 * u; return { cam: 'dron', eye: k.junto(Math.cos(a) * 15, 5 - 2 * u, Math.sin(a) * 15), look: k.junto(0, 0.7, 0), fov: 0.8 }; } },
   // Los diez carros, uno tras otro, quietos y con la cámara dándoles la vuelta.
   'desfile': { mapa: 'sal', en: 300, v: 0, seg: 25, quieto: true, filas: [], carros: ['colibri', 'grillo', 'mula', 'tapir', 'lince', 'avispa', 'sapo', 'buitre', 'toro', 'cometa'], cam: (t, u, k) => { const w = (t % 2.5) / 2.5, a = 0.95 - 0.75 * w, d = 4 + k.talla[2] * 0.62; return { cam: 'dron', eye: k.junto(Math.cos(a) * d, 1.15 - 0.3 * w, Math.sin(a) * d), look: k.junto(0, 0.1 + k.talla[1] * 0.25, 0), fov: 0.72 }; } },
+  // El Rally 2027: un lugar por toma.
+  'mar-rojo': { mapa: 'arabia1', en: 420, v: 33, seg: 6, filas: [[11, -4], [-12, 4], [24, 2], [-25, -3]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(7 - 9 * u, 1.3 + 1.2 * u, -9), look: k.junto(0, 0.9, 1), fov: 0.9 }) },
+  'palmar': { mapa: 'arabia1', hito: [3, -240], v: 30, seg: 6, filas: [[-13, 3], [13, -3], [27, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-26 + 6 * u, 15 - 9 * u, 12 - 9 * u), look: k.junto(16, 0, 0), fov: 0.9 }) },
+  'hisma': { mapa: 'arabia2', hito: [2, -520], v: 36, seg: 7, filas: [[-15, 5], [13, -5], [27, 4], [40, -2]], cam: (t, u, k) => { const a = 2.7 - 1.5 * u; return { cam: 'dron', eye: k.junto(Math.cos(a) * 30, 9 - 3 * u, Math.sin(a) * 30), look: k.junto(8, 3, 0), fov: 0.95 }; } },
+  'ula': { mapa: 'arabia3', hito: [1, 420], v: 32, seg: 6, filas: [[10, 2.5], [-12, -2.5], [22, -2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-9, 1.5 + 0.8 * u, 2.5 - 4 * u), look: k.junto(12, 1.8, 0), fov: 1 }) },
+  'lava-fria': { mapa: 'arabia4', hito: [2, -420], v: 33, seg: 6, filas: [[-12, 4], [12, -4], [25, 3]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-20 + 5 * u, 7 - 3 * u, -11 + 6 * u), look: k.junto(14, 3, 0), fov: 0.95 }) },
+  'nafud': { mapa: 'arabia5', en: 900, v: 35, seg: 7, ensayo: true, filas: [[12, 3], [25, -3], [39, 2]], cam: (t, u, k) => ({ cam: 'via', eye: k.paso(3.3, -2.4, 0.5), look: k.sigue(0.8, 0.6), fov: 1 }) },
+  'filo': { mapa: 'arabia6', hito: [3, -60], v: 24, seg: 7, filas: [[-11, 2], [12, -2], [25, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-24 + 4 * u, 13 - 3 * u, 14 - 10 * u), look: k.junto(22, -3, 0), fov: 1 }) },
+  'vacio': { mapa: 'arabia7', hito: [1, 900], v: 36, seg: 8, filas: [[-16, 7], [14, -8], [29, 5], [45, -4], [-32, -5]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-46 + 14 * u, 24 - 8 * u, 26 - 20 * u), look: k.junto(14, 0, 0), fov: 0.95 }) },
+  'estrellas': { mapa: 'arabia8', hito: [1, 300], v: 30, seg: 7, filas: [[-11, 3], [-23, -3], [11, -3], [24, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-10, 1.1, -3 + 5 * u), look: k.junto(8, 4.2, 0), fov: 1.05 }) },
+  'asir': { mapa: 'arabia9', hito: [3, -230], v: 28, seg: 6, filas: [[-12, 3], [12, -3], [25, 2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-24 + 8 * u, 12 - 7 * u, -11 + 8 * u), look: k.junto(16, 2, 0), fov: 0.95 }) },
+  'camellos': { mapa: 'arabia10', hito: [3, -300], v: 33, seg: 6, filas: [[11, 4], [-13, -4], [24, -2]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(12 - 7 * u, 1.5, 4 - 6 * u), look: k.junto(-3, 1, 0), fov: 0.9 }) },
+  'orilla': { mapa: 'arabia10', hito: [5, -420], v: 36, seg: 8, filas: [[-12, 5], [12, -5], [26, 4], [-25, -4], [40, 0]], cam: (t, u, k) => ({ cam: 'dron', eye: k.junto(-14 + 6 * u, 5 + 7 * u, -13), look: k.junto(9, 0, 10), fov: 0.95 }) },
   // De la salida a la meta como la muestra la transmisión: unos veinte minutos grabando. No entra en "todas".
   'carrera': { mapa: 'canon', seg: 200, entera: true, filas: [], tele: true },
 };
@@ -55,8 +68,8 @@ const TOMAS = {
     if (!T.tele) await p.addStyleTag({ content: 'body>*:not(#view){display:none!important}' });
     const info = await p.evaluate(async ([T, cam, q, RAIZ]) => {
       const g = __derrape, M = `/@fs/${RAIZ}/packages/games/derrape/`, [C, K, R, A] = await Promise.all(['career.ts', 'track.ts', 'race.ts', 'cars.ts'].map((f) => import(M + f))), putCar = R.putCar ?? (await import(M + 'physics.ts')).putCar;
-      g.settings.opening = false; g.setPreset(q); g.manual(true); g.pilot(0.9); const rally = /^rally(\d+)$/.exec(T.mapa);
-      if (rally) { const c = C.newCareer('colibri'); c.stage = +rally[1] - 1; g.career = c; }
+      g.settings.opening = false; g.setPreset(q); g.manual(true); g.pilot(0.9); const rally = /^(rally|arabia)(\d+)$/.exec(T.mapa);
+      if (rally) { const c = C.newCareer('colibri', rally[1] === 'arabia' ? 2027 : 2026); c.stage = +rally[2] - 1; g.career = c; }
       const sale = async () => {
         await g.start(rally ? 'rally' : 'libre', T.mapa, { seed: 4, again: true }); const r = g.race, t = r.track; r.tale = null; if (T.entera) return { r, t, s0: 0 }; if (T.parrilla) return { r, t, s0: Math.max(...r.racers.map((q) => q.car.s)) }; const s0 = T.salto !== undefined ? t.jumps[T.salto].at - 85 : T.hito ? t.marks[T.hito[0] - 1] + T.hito[1] : T.en;
         if (r.trek) r.trek.next = t.marks.filter((m) => m < s0).length; g.jump(s0, 0, T.v);

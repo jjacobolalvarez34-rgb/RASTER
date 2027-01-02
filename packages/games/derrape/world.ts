@@ -235,8 +235,11 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
     let y = new Float32Array(n);
     for (let i = 0; i < n; i++) y[i] = Math.max(1.2, worldY(world, xs[i]!, zs[i]!));
     const steep = (): boolean => { for (let i = 1; i < n; i++) if (Math.abs(y[i]! - y[i - 1]!) > land.grade * step) return true; return false; };
+    // Con `tied`, donde se encuentra con una ruta ya hecha llega a la altura de esa, y la diferencia se reparte en una cuesta.
+    const hold = land.tied ? Float32Array.from(xs, (x, i) => 1 - smooth(8, 26, near[Math.round((zs[i]! + HALF) / PACE) * GRID + Math.round((x + HALF) / PACE)]!)) : null, set = y;
+    const tie = (): void => { if (hold) for (let i = 0; i < n; i++) y[i] = lerp(y[i]!, set[i]!, hold[i]!); };
     // Tres pasadas, y más si queda una cuesta que un carro pesado no sube.
-    for (let t = 0; t < 3 || (t < 26 && steep()); t++) { const out = new Float32Array(n), R = 9; let sum = 0; for (let d = -R; d <= R; d++) sum += y[clamp(d, 0, n - 1)]!; for (let i = 0; i < n; i++) { out[i] = sum / (2 * R + 1); sum += y[Math.min(n - 1, i + R + 1)]! - y[Math.max(0, i - R)]!; } y = out; }
+    for (let t = 0; t < 3 || (t < (land.tied ? 90 : 26) && steep()); t++) { const out = new Float32Array(n), R = 9; let sum = 0; for (let d = -R; d <= R; d++) sum += y[clamp(d, 0, n - 1)]!; for (let i = 0; i < n; i++) { out[i] = sum / (2 * R + 1); sum += y[Math.min(n - 1, i + R + 1)]! - y[Math.max(0, i - R)]!; } y = out; tie(); }
     mine.fill(1e9);
     for (let i = 0; i < n; i += 2) {
       const cx = Math.round((xs[i]! + HALF) / PACE), cz = Math.round((zs[i]! + HALF) / PACE);
@@ -329,7 +332,7 @@ export function buildWorld(land: Land, step: number, luck?: number): { world: Wo
 }
 
 /** Radio del choque de cada adorno a tamaño 1; sin él se atraviesa. */
-const GIRTH: Partial<Record<Prop['kind'], number>> = { cactus: 0.35, dividivi: 0.4, piedra: 0.9, pilar: 1.1, frailejon: 0.3, montonsal: 1.9, roble: 0.42, pino: 0.38, pinonevado: 0.38, palma: 0.32, colmillo: 0.7, hielo: 0.8 };
+const GIRTH: Partial<Record<Prop['kind'], number>> = { cactus: 0.35, dividivi: 0.4, piedra: 0.9, pilar: 1.1, frailejon: 0.3, montonsal: 1.9, roble: 0.42, pino: 0.38, pinonevado: 0.38, palma: 0.32, colmillo: 0.7, hielo: 0.8, camello: 0.75 };
 function plant(w: World, near: Float32Array, seed: number, sow: Land['sow'], thick = 26): Prop[][] {
   const r = rng(seed * 7 + 3), plots: Prop[][] = Array.from({ length: PLOTS * PLOTS }, () => []);
   for (let pz = 0; pz < PLOTS; pz++) for (let px = 0; px < PLOTS; px++) {
