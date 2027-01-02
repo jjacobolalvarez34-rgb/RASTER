@@ -87,7 +87,7 @@ Con un tratado que se negocia: franjas, reparaciones, deuda, lado sin armas o in
 
 **Está listo cuando:** en partidas de prueba, pacíficas y guerreras ganan parecido, la mayoría de las guerras termina en tratado y la partida de diez años sigue durando unos 40 minutos.
 
-## 4. En línea
+## 4. En línea (hecho, Paso 308; falta jugarlo con personas)
 
 **Lo que ya ayuda:** las cuatro ciudades juegan con las mismas reglas, cada jugada es una orden que las reglas revisan, y no dependen del navegador. DAKART ya tiene un servidor de salas que sirve de modelo.
 

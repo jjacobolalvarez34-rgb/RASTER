@@ -2,7 +2,7 @@
 import { BASE_PRICE, GRIDS, RES, doctrine, kind, type Era, type Grid, type ModKey, type Res, type Stock, type Terrain } from './catalog.ts';
 import { between, clamp, pick, roll, seedOf, type Rng } from './rng.ts';
 import type { Recess, Round } from './rounds.ts';
-import type { Clash } from './frontier.ts';
+import type { Clash, Edge } from './frontier.ts';
 
 /** Lotes por lado. */
 export const SIDE = 21;
@@ -90,6 +90,10 @@ export interface City {
   dead: boolean;
   /** Franjas perdidas por cada lado: norte, oriente, sur y occidente. */
   lost?: number[];
+  /** En línea: quién la maneja, si se fue y la cuida la máquina, y cómo cayó si ya perdió. */
+  by?: string; away?: boolean; fell?: { how: 'caida' | 'quiebra'; month: number };
+  /** En la copia que recibe cada persona las ciudades cambian de número: de qué lado queda cada una. */
+  sides?: Edge[];
   /** Lo que ya le han avisado, para no repetir. */
   told: Record<string, number>;
   /** Lo que ha hecho en la partida. */
@@ -98,12 +102,16 @@ export interface City {
 export interface Hist { people: number[]; confidence: number[]; gdp: number[]; money: number[]; energy: number[]; /** Puntos del índice y etapa en cada mes: con esto se cuenta la partida al final. */ index?: number[]; era?: number[] }
 export interface Market { price: Record<Res, number>; flow: Record<Res, number>; hist: Record<Res, number[]>; inflation: number }
 export type NewsTone = 'bien' | 'mal' | 'grave' | 'dato' | 'rival';
-export interface News { month: number; tone: NewsTone; title: string; body: string; city: number }
+export interface News { month: number; tone: NewsTone; title: string; body: string; city: number; /** Número de orden: con él se sabe cuáles son nuevas aunque las viejas se borren. */ n?: number; /** En línea: la única ciudad que la lee, o la única que no. */ to?: number; not?: number }
 export interface Pact { kind: 'comercio' | 'paz'; a: number; b: number; until: number }
 export interface Siege { by: number; to: number; res: Res; until: number }
 export interface Seen { by: number; of: number; until: number }
 export interface Power { id: 'boreas' | 'austral'; name: string; says: string; favor: number[] }
-export interface Pending { event: string; data: Record<string, number | string>; until: number }
+export interface Pending { event: string; data: Record<string, number | string>; until: number; /** En línea el texto ya viene escrito: la copia de cada persona no trae los datos de donde sale. */ body?: string; by?: number }
+/** Lo que espera a cada persona cuando juegan varias. Con una sola, está suelto en el mundo. */
+export interface Desk { pending: Pending | null; nextEvent: number; doneEvents: Record<string, number>; chose: [month: number, event: string, choice: number][] }
+/** Un trato que otra persona tiene que contestar. */
+export interface Offer { from: number; to: number; kind: Pact['kind']; until: number }
 export interface Over { winner: number; how: 'hegemonia' | 'acreedor' | 'liga' | 'vela' | 'indice' | 'caida' | 'quiebra' | 'rondas'; month: number }
 export interface World {
   v: 1; seed: number; rng: Rng; tick: number; difficulty: Difficulty; mode: Mode;
@@ -113,11 +121,13 @@ export interface World {
   pending: Pending | null; nextEvent: number; doneEvents: Record<string, number>;
   /** Lo que se ha decidido: mes, suceso y salida. Con esto se cuenta la partida al final. */
   chose?: [month: number, event: string, choice: number][];
-  over: Over | null; uid: number;
+  over: Over | null; uid: number; /** Noticias contadas en toda la partida. */ said?: number;
   /** Ciudades empujándose la cerca. */
   clashes?: Clash[];
   /** Solo en el modo por rondas. */
   round?: Round; recess?: Recess | null;
+  /** En línea: el escritorio de cada ciudad con persona, los tratos sin contestar y a quién se le está hablando. */
+  desks?: (Desk | null)[]; offers?: Offer[]; only?: number;
   /** Capítulo del tutorial. Esas ciudades no se guardan ni cuentan como partida. */
   lesson?: number;
   /** Una copia para calcular qué pasaría: nadie decide nada, no hay sucesos ni noticias. */
@@ -316,7 +326,8 @@ export function widen(w: World): World {
   return w;
 }
 
-export function makeWorld(opt: { seed: number; name?: string; difficulty?: Difficulty; mode?: Mode }): World {
+/** Con `people` hay varias personas: una ciudad para cada una y la máquina lleva las que sobren. */
+export function makeWorld(opt: { seed: number; name?: string; difficulty?: Difficulty; mode?: Mode; people?: readonly { city: string; by: string }[] }): World {
   const price = Object.fromEntries(RES.map((r) => [r, BASE_PRICE[r]])) as Record<Res, number>;
   const w: World = {
     v: 1, seed: opt.seed, rng: { s: seedOf(opt.seed, 1) }, tick: 0, difficulty: opt.difficulty ?? 'normal', mode: opt.mode ?? 'partida',
@@ -328,8 +339,10 @@ export function makeWorld(opt: { seed: number; name?: string; difficulty?: Diffi
     ],
     tension: 20, pending: null, nextEvent: 5, doneEvents: {}, over: null, uid: 0, vote: null,
   };
-  w.cities.push(makeCity(w, 0, opt.name?.trim() || 'Vela', true, ''));
-  PERSONAS.forEach((p, i) => { w.cities.push(makeCity(w, i + 1, p.name, false, p.id)); });
+  const team = opt.people?.slice(0, 4) ?? [];
+  w.cities.push(makeCity(w, 0, (team[0]?.city ?? opt.name)?.trim() || 'Vela', true, ''));
+  PERSONAS.forEach((p, i) => { const q = team[i + 1]; w.cities.push(makeCity(w, i + 1, q?.city ?? p.name, !!q, q ? '' : p.id)); });
+  if (team.length) { w.desks = w.cities.map((c) => (c.human ? { pending: null, nextEvent: w.nextEvent, doneEvents: {}, chose: [] } : null)); w.nextEvent = 1e9; team.forEach((q, i) => { w.cities[i]!.by = q.by; }); }
   return w;
 }
 
@@ -354,9 +367,21 @@ export function addMod(w: World, c: City, id: string, label: string, key: ModKey
   c.mods = c.mods.filter((m) => !(m.id === id && m.key === key));
   c.mods.push({ id, label, key, value, until: w.tick + Math.round(months * TICKS) });
 }
-export function tell(w: World, tone: NewsTone, title: string, body: string, city = 0): void {
-  w.news.push({ month: monthOf(w), tone, title, body, city });
-  if (w.news.length > 160) w.news.splice(0, w.news.length - 160);
+/** `to`: la única ciudad que lo lee, y `not`: la única que no. Solo cuentan cuando juegan varias personas. */
+export function tell(w: World, tone: NewsTone, title: string, body: string, city = 0, to = w.only, not?: number): void {
+  w.news.push({ month: monthOf(w), tone, title, body, city, n: (w.said = (w.said ?? 0) + 1), ...(w.desks && to !== undefined ? { to } : {}), ...(w.desks && not !== undefined ? { not } : {}) });
+  const most = w.desks ? 400 : 160; if (w.news.length > most) w.news.splice(0, w.news.length - most);
+}
+/** Una noticia que se cuenta distinto si la ciudad es de quien lee. `other` nulo: a las demás no les importa. */
+export function tellAbout(w: World, c: City, mine: [NewsTone, string, string], other: [NewsTone, string, string] | null): void {
+  if (c.human) tell(w, ...mine, c.id, c.id);
+  if (other && (!c.human || w.desks)) tell(w, ...other, c.id, undefined, c.human ? c.id : undefined);
+}
+/** Atiende a una ciudad: mientras tanto, lo que espera respuesta en el mundo es lo suyo y lo que se cuenta solo lo lee ella. */
+export function atDesk<T>(w: World, c: City, f: () => T): T {
+  const d = w.desks?.[c.id]; if (!d) return f();
+  const was: Desk = { pending: w.pending, nextEvent: w.nextEvent, doneEvents: w.doneEvents, chose: w.chose ?? [] }; Object.assign(w, d); w.only = c.id;
+  try { return f(); } finally { d.pending = w.pending; d.nextEvent = w.nextEvent; d.doneEvents = w.doneEvents; d.chose = w.chose ?? []; Object.assign(w, was); delete w.only; }
 }
 export const debtOf = (c: City): number => c.debts.reduce((a, d) => a + d.left, 0);
 export const pact = (w: World, a: number, b: number, k: Pact['kind']): Pact | undefined => w.pacts.find((p) => p.kind === k && ((p.a === a && p.b === b) || (p.a === b && p.b === a)));

@@ -1,7 +1,7 @@
 // APAGÓN por rondas: ocho metas, una tras otra. Las cuatro ciudades compiten por la misma, y al cerrar cada ronda se escoge una ayuda.
 import type { Family, ModKey } from './catalog.ts';
 import { pick, roll } from './rng.ts';
-import { addMod, debtOf, tell, type City, type World } from './world.ts';
+import { addMod, debtOf, tellAbout, type City, type World } from './world.ts';
 
 export const ROUNDS = 8;
 export const ROUND_MONTHS = 9;
@@ -60,7 +60,7 @@ export interface RoundRow { city: number; value: number; points: number }
 export interface RoundLog { goal: string; rows: RoundRow[] }
 export interface Round { n: number; goal: string; base: number[]; sum: number[]; months: number; points: number[]; log: RoundLog[] }
 /** El descanso entre rondas: mientras exista, el tiempo no corre. */
-export interface Recess { log: RoundLog; next: string; perks: string[] }
+export interface Recess { log: RoundLog; next: string; perks: string[]; /** En línea: las ciudades que ya escogieron. */ done?: number[] }
 
 const draw = (w: World, n: number, used: string[]): string => pick(w.rng, GOALS.filter((g) => g.from <= n && !used.includes(g.id))).id;
 const begin = (w: World, r: Round, n: number, goal: string): void => { const g = goalOf(goal); r.n = n; r.goal = goal; r.months = 0; r.base = w.cities.map((c) => g.of(c)); r.sum = w.cities.map(() => 0); };
@@ -87,7 +87,7 @@ export function monthOfRound(w: World): void {
   // Empate: las dos se llevan el puesto de arriba.
   const rows = list.map((q) => ({ ...q, points: PRIZE[at(q.value) as 0 | 1 | 2 | 3] * (last ? 2 : 1) })), log: RoundLog = { goal: r.goal, rows };
   for (const q of rows) r.points[q.city] = (r.points[q.city] ?? 0) + q.points; r.log.push(log);
-  const first = w.cities[rows[0]!.city]!, both = winners(w, log); tell(w, first.human ? 'bien' : 'rival', `Ronda ${String(r.n)}: ${both}`, `${both === first.name ? 'Ganó' : 'Ganaron'} "${g.name}" y se ${both === first.name ? 'lleva' : 'llevan'} ${String(rows[0]!.points)} puntos.`, first.id);
+  const first = w.cities[rows[0]!.city]!, both = winners(w, log), said: [string, string] = [`Ronda ${String(r.n)}: ${both}`, `${both === first.name ? 'Ganó' : 'Ganaron'} "${g.name}" y se ${both === first.name ? 'lleva' : 'llevan'} ${String(rows[0]!.points)} puntos.`]; tellAbout(w, first, ['bien', ...said], ['rival', ...said]);
   if (last) return;
   const used = r.log.map((q) => q.goal), next = draw(w, r.n + 1, used), good = PERKS.filter((p) => p.fit.includes(next)), sure = pick(w.rng, good), bag = PERKS.filter((p) => p !== sure), perks = [sure.id];
   while (perks.length < 3) perks.push(bag.splice(Math.floor(roll(w.rng) * bag.length), 1)[0]!.id);
@@ -96,10 +96,12 @@ export function monthOfRound(w: World): void {
   w.recess = { log, next, perks };
 }
 function give(w: World, c: City, p: Perk): void { p.give?.(c); for (const [key, v] of p.mods ?? []) addMod(w, c, `ayuda:${p.id}`, p.name, key, v, ROUND_MONTHS); }
-/** La persona escoge su ayuda y empieza la ronda siguiente. */
-export function takePerk(w: World, id: string): string | null {
+/** La persona escoge su ayuda y empieza la ronda siguiente. Si juegan varias, empieza cuando escoja la última. */
+export function takePerk(w: World, id: string, c = w.cities.find((x) => x.human)): string | null {
   const q = w.recess, r = w.round, p = PERKS.find((x) => x.id === id); if (!q || !r || !p || !q.perks.includes(id)) return null;
-  const c = w.cities.find((x) => x.human); if (c) give(w, c, p); w.recess = null; begin(w, r, r.n + 1, q.next); return p.name;
+  if (w.desks && c) { if (!c.human || q.done?.includes(c.id)) return null; (q.done ??= []).push(c.id); }
+  if (c) give(w, c, p); if (w.desks && w.cities.some((x) => x.human && !q.done?.includes(x.id))) return p.name;
+  w.recess = null; begin(w, r, r.n + 1, q.next); return p.name;
 }
 /** Quién ganó, si ya se jugaron todas. `tie`: con qué se desempata. */
 export function champion(w: World, tie: (c: City) => number): number | null {

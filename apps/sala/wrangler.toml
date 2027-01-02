@@ -13,8 +13,17 @@ class_name = "Sala"
 name = "LISTA"
 class_name = "Lista"
 
+[[durable_objects.bindings]]
+name = "CIUDADES"
+class_name = "Ciudad"
+
 # El plan gratis solo admite objetos con SQLite. De las carreras no se guarda nada; solo la lista de salas
 # abiertas, que se borra sola.
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Sala", "Lista"]
+
+# APAGÓN (D-209). De cada partida se guarda el mundo mientras se juega, para seguir si Cloudflare reinicia el objeto.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Ciudad"]

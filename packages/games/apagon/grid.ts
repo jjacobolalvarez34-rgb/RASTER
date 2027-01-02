@@ -2,7 +2,7 @@
 // Es lo que pasa en una red de verdad: sin margen, una falla pequeña se lleva a las demás.
 import { kind } from './catalog.ts';
 import { clamp, roll } from './rng.ts';
-import { TICKS, monthOf, tell, type Building, type City, type World } from './world.ts';
+import { TICKS, monthOf, tellAbout, type Building, type City, type World } from './world.ts';
 
 /** Desde esta carga la red empieza a ser peligrosa. */
 export const LOAD_LIMIT = 0.9;
@@ -40,9 +40,8 @@ export function stepGrid(w: World, c: City): number {
     if (roll(w.rng) < clamp((LOW - holds) * 1.8, 0, 0.8)) { down.push(b); left -= output(b); b.hurt = TICKS; cover *= 0.5; }
   }
   const name = kind(first.kind).name;
-  if (c.human) {
-    if (down.length > 1) tell(w, 'grave', `Cascada: cayeron ${String(down.length)} plantas`, `Empezó en ${name}. ${why}, y las demás no aguantaron la carga.`, c.id);
-    else tell(w, 'grave', `Se disparó ${name}`, `${why}. Queda por fuera uno o dos meses; repararla la adelanta.`, c.id);
-  } else if (down.length > 1) tell(w, 'rival', `Apagón en ${c.name}`, `Cayeron ${String(down.length)} plantas una detrás de otra.`, c.id);
+  const many = down.length > 1;
+  tellAbout(w, c, many ? ['grave', `Cascada: cayeron ${String(down.length)} plantas`, `Empezó en ${name}. ${why}, y las demás no aguantaron la carga.`] : ['grave', `Se disparó ${name}`, `${why}. Queda por fuera uno o dos meses; repararla la adelanta.`],
+    many ? ['rival', `Apagón en ${c.name}`, `Cayeron ${String(down.length)} plantas una detrás de otra.`] : null);
   return down.length;
 }

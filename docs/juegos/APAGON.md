@@ -1,6 +1,6 @@
 # APAGÓN
 
-Juego de ciudad para una persona, en el navegador. Levantas una ciudad desde un caserío hasta una metrópoli de neón, contra otras tres que juegan con las mismas reglas. Una partida normal dura unos 40 minutos.
+Juego de ciudad en el navegador, para una persona o con amigos, de dos a cuatro, cada una en su computador. Levantas una ciudad desde un caserío hasta una metrópoli de neón, contra otras tres que juegan con las mismas reglas. Una partida normal dura unos 40 minutos.
 
 **El nombre** sale del fenómeno que manda en el juego: la falla en cascada. Una planta se cae, la que sigue no aguanta la carga, y la oscuridad corre de un sector a otro. La O del logo es una ventana que nunca se apaga: *Siempre hay una ventana prendida.* La Liga, donde votan las cuatro ciudades, se inspira en la Liga Hanseática.
 
@@ -96,6 +96,20 @@ Una partida guiada en cinco capítulos: El barrio, El dinero y la gente, La Indu
 - Todo va un poco más rápido que en la partida larga, igual para las cuatro: la gente llega 35 % más rápido, construir cuesta 15 % menos y los negocios rinden 15 % más.
 - La Gran Vela, las presidencias y las demás victorias no cuentan.
 
+### Con amigos
+
+Cada persona gobierna una de las cuatro ciudades desde su computador. Las que falten las lleva la máquina (D-209).
+
+- **Entrar:** en la portada, *Con amigos*. Una persona abre la sala y pasa el código de cinco letras o el enlace. Puede ser por internet o en la misma red, sin internet.
+- **Se juega** por rondas o diez años. Quien abrió la sala escoge, puede sacar a alguien y da la salida.
+- **Un solo reloj.** Va a la velocidad más baja que alguien pida. Cada persona tiene tres pausas de hasta minuto y medio, y solo quien la puso la quita antes.
+- **Los sucesos son de cada ciudad** y no paran a las demás. Si nadie contesta en 75 segundos, se toma la última salida que se pueda.
+- **Entre rondas** se espera a que escojan todos, máximo 45 segundos.
+- **Los tratos entre personas** llegan como carta y los contesta la otra persona.
+- **Lo secreto no llega al navegador ajeno:** sin espiar, de las otras solo se ve lo que se ve desde afuera.
+- **Si alguien se cae,** la máquina cuida su ciudad. Hay cinco minutos para volver, con el botón *Volver con tus amigos* de la portada.
+- **Quien pierde la ciudad** ve su final, y los demás siguen.
+
 ### Cómo se gana en diez años
 
 - **Hegemonía:** en Neón, mover 42 % del dinero de la región durante seis meses.
@@ -161,11 +175,13 @@ Las piezas son propias (`scripts/apagon/musica.py`). Guitarra, arpa, contrabajo,
 
 ## Dónde está cada cosa
 
-- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts`, los consejos y las cuentas de «¿Y si…?» en `advice.ts`, y las ciudades del tutorial en `lesson.ts`.
-- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`, `region`), interfaz (`ui`, `signs`, `minimap`, `charts`, `menu`, `guide` con los pasos del tutorial, `ui.css`), sonido y arranque.
+- `packages/games/apagon/`: las reglas, sin dibujo. Pruebas en `apagon.test.ts` y partidas completas en `sim.ts`. El modo por rondas está en `rounds.ts`, las fronteras en `frontier.ts`, los consejos y las cuentas de «¿Y si…?» en `advice.ts`, y las ciudades del tutorial en `lesson.ts`. En línea: `view.ts` (lo que ve cada persona), `wire.ts` (los mensajes) y `room.ts` (la sala), con pruebas en `online.test.ts`.
+- `server/apagon/rooms.ts` conecta las salas de la misma red y `apps/sala/src/ciudad.ts`, las de internet.
+- `apps/screen/invitados/apagon/`: dibujo (`engine`, `shaders`, `builds`, `kit`, `skins`, `camera`, `alive`, `scenes`, `region`), interfaz (`ui`, `signs`, `minimap`, `charts`, `menu`, `guide` con los pasos del tutorial, `lobby`, `net` y `online` para jugar con amigos, `ui.css`), sonido y arranque.
 
 ## Lo que falta
 
-- Multijugador, control desde celulares y pared: se hablan después con el dueño.
+- Probar el multijugador con personas de verdad, en casas distintas y a partida completa.
+- Control desde celulares y pared: se hablan después con el dueño.
 - Jugarlo en el navegador de un celular ya cabe, de pie y acostado, pero falta probarlo en uno de verdad.
 - Guerra, vías y mapa grande: planeado en `APAGON-GUERRA.md`, sin construir.

@@ -1,6 +1,6 @@
 // APAGÓN: lo que pasa sin que nadie lo pida. Cada suceso se puede tomar de varias formas, y ninguna es gratis.
 import { clamp, roll } from './rng.ts';
-import { TICKS, addMod, monthOf, tell, winter, type City, type World } from './world.ts';
+import { TICKS, addMod, atDesk, monthOf, tell, winter, type City, type World } from './world.ts';
 import { borrow } from './economy.ts';
 import { cash, count, favor, has, hurtOne, lift, need, type Happening } from './happen.ts';
 import { STORIES } from './stories.ts';
@@ -146,7 +146,7 @@ export const EVENTS: readonly Happening[] = [
     ] },
   { id: 'deuda', tag: 'Finanzas', title: 'Cénit ofrece ordenar tus deudas', rest: 30,
     body: (_w, c) => `Paga lo que le debes al banco y tú le debes a ella, con ${String(cash(c, 90))} de regalo. Sonríe mucho.`,
-    when: (_w, c) => ((c.debts.find((d) => d.owner === -1)?.left ?? 0) > 200 * c.era ? 1.4 : 0),
+    when: (w, c) => (w.cities[3]?.persona === 'cenit' && (c.debts.find((d) => d.owner === -1)?.left ?? 0) > 200 * c.era ? 1.4 : 0),
     choices: [
       { label: 'Aceptar', hint: 'Entra dinero ya. Cénit pasa a tener tu deuda: así se gana la partida', go: (_w, c) => { const d = c.debts.find((x) => x.owner === -1); if (d) { const n = d.left; d.left = 0; c.debts = c.debts.filter((x) => x.left > 0); borrow(c, n, 3); } c.money += cash(c, 90); return 'La firma quedó un poco torcida.'; } },
       { label: 'Con el banco estás bien', hint: 'Influencia +4', go: (_w, c) => { c.influence += 4; return 'Dejó su tarjeta sobre la mesa.'; } },
@@ -170,16 +170,22 @@ export function rivalLuck(w: World, c: City): void {
   if (good) { const x = roll(w.rng) < 0.5; addMod(w, c, 'suerte', 'Buena racha', x ? 'xMoney' : 'xFood', 1.15, 8); }
   else { const e = roll(w.rng); addMod(w, c, 'suerte', 'Mala racha', e < 0.33 ? 'xEnergy' : e < 0.66 ? 'xWater' : 'xMoney', 0.8, 5); if (roll(w.rng) < 0.4) tell(w, 'rival', `Mala racha en ${c.name}`, e < 0.33 ? 'Su planta principal trabaja a media marcha.' : e < 0.66 ? 'Se le secaron dos pozos.' : 'Cerró la mitad de sus tiendas.', c.id); }
 }
-export function rollEvent(w: World): void {
-  const c = w.cities[0];
+export function rollEvent(w: World, c = w.cities[0]): void {
   if (!c || w.pending || w.over || monthOf(w) < w.nextEvent) return;
   const list = EVENTS.map((e) => ({ e, x: (w.doneEvents[e.id] ?? -999) + e.rest > monthOf(w) ? 0 : e.when(w, c) })).filter((q) => q.x > 0);
   let t = roll(w.rng) * list.reduce((a, q) => a + q.x, 0);
   for (const q of list) { t -= q.x; if (t <= 0) { w.pending = { event: q.e.id, data: {}, until: w.tick + 3 * TICKS }; w.doneEvents[q.e.id] = monthOf(w); break; } }
   w.nextEvent = monthOf(w) + 4 + Math.floor(roll(w.rng) * 3);
 }
-export function choose(w: World, i: number): string | null {
-  const c = w.cities[0], e = w.pending && eventOf(w.pending.event);
+/** En línea: los tratos entre personas llegan como carta, de a una. */
+export function deliver(w: World): void {
+  w.offers = w.offers!.filter((o) => {
+    const c = w.cities[o.to], d = w.desks?.[o.to]; if (!c?.human || !w.cities[o.from] || o.until <= w.tick) return false; if (!d || d.pending) return true;
+    atDesk(w, c, () => { w.pending = { event: 'trato', data: { from: o.from, kind: o.kind }, until: w.tick + 3 * TICKS }; }); return false;
+  });
+}
+export function choose(w: World, i: number, c = w.cities[0]): string | null {
+  const e = w.pending && eventOf(w.pending.event);
   if (!c || !e) return null;
   const x = e.choices[i];
   if (!x || x.can?.(w, c)) return null;

@@ -13,11 +13,23 @@ export const saveOptions = (): void => { try { localStorage.setItem(OPT, JSON.st
 export const host = { on: window.parent !== window, muted: false };
 if (host.on) try { host.muted = localStorage.getItem('raster-sonido') === 'no'; } catch { /* sin almacenamiento */ }
 
+/** Lo que solo existe en una partida con amigos. */
+export interface Live {
+  /** Segundos que quedan para contestar o escoger antes de que se decida sin ti. */
+  readonly left: number; /** La velocidad que pide esta persona, y las pausas que le quedan. */ readonly want: number; readonly pauses: number;
+  /** Quién hace que vaya más despacio de lo que pediste. */ readonly slowest: string;
+  /** Lo que tiene quieta la partida, si algo la tiene. */ readonly notice: { text: string; kind: 'red' | 'pausa' | 'espera' } | null;
+}
 export class Session {
-  world: World; speed = 1; paused = false;
+  world: World; private rate = 1; private still = false;
+  get speed(): number { return this.rate; } set speed(v: number) { this.rate = v; } get paused(): boolean { return this.still; } set paused(v: boolean) { this.still = v; }
+  /** Nulo cuando se juega contra la máquina. */
+  readonly live: Live | null = null;
+  /** Lo que contesta la sala a algo que no se pudo adelantar. */
+  onSay: (text: string, bad: boolean) => void = () => undefined;
   /** Pausas que pone la interfaz (menú, suceso): no tocan la que pidió la persona. */
   held = new Set<string>();
-  private acc = 0;
+  protected acc = 0;
   onStep: () => void = () => undefined;
   constructor(world: World) { this.world = world; }
   static fresh(o: { name: string; difficulty: Difficulty; mode: Mode; seed: number }): Session { return new Session(makeWorld(o)); }

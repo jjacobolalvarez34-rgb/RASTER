@@ -2,7 +2,7 @@
 // Correr la cerca avisa con tiempo: quien la va a perder alcanza a poner barricadas de ese lado.
 import { ERAS } from './catalog.ts';
 import { between, clamp } from './rng.ts';
-import { CENTER, LOTS, REACH, SIDE, TICKS, addMod, isOpen, lostAt, pact, tell, xOf, yOf, type City, type World } from './world.ts';
+import { CENTER, LOTS, REACH, SIDE, TICKS, addMod, isOpen, lostAt, pact, tell, tellAbout, xOf, yOf, type City, type World } from './world.ts';
 
 /** 0 norte, 1 oriente, 2 sur, 3 occidente. */
 export type Edge = 0 | 1 | 2 | 3;
@@ -15,6 +15,7 @@ const TOUCH = 2;
 
 /** De qué lado de su mapa ve una ciudad a otra. El lado del río queda libre. */
 export function edgeOf(c: City, other: number): Edge {
+  if (c.sides) return c.sides[other] ?? 0;
   const land: Edge = c.terrain.indexOf('river') % SIDE < xOf(CENTER) ? 1 : 3, i = [0, 1, 2, 3].filter((q) => q !== c.id).indexOf(other);
   return ([0, land, 2] as const)[clamp(i, 0, 2) as 0 | 1 | 2];
 }
@@ -59,7 +60,7 @@ export function pushBar(w: World, c: City, t: City): string | null {
 export function startPush(w: World, c: City, t: City): void {
   (w.clashes ??= []).push({ by: c.id, to: t.id, at: w.tick + WARNING * TICKS, left: 2 });
   const side = EDGE_NAME[edgeOf(t, c.id)];
-  tell(w, t.human ? 'grave' : 'rival', `${c.name} va a correr la cerca de ${t.name}`, t.human ? `Llegan en ${String(WARNING)} meses por el ${side}. Pon barricadas de ese lado o firma la paz.` : 'Ya se ven las antorchas del otro lado.', t.id);
+  const title = `${c.name} va a correr la cerca de ${t.name}`; tellAbout(w, t, ['grave', title, `Llegan en ${String(WARNING)} meses por el ${side}. Pon barricadas de ese lado o firma la paz.`], ['rival', title, 'Ya se ven las antorchas del otro lado.']);
 }
 /** Cada mes: los que llegaron, golpean. */
 export function stepFrontier(w: World): void {
@@ -67,7 +68,7 @@ export function stepFrontier(w: World): void {
   for (const q of w.clashes ?? []) {
     const c = w.cities[q.by], t = w.cities[q.to];
     if (!c || !t || c.dead || t.dead) continue;
-    if (pact(w, c.id, t.id, 'paz')) { if (c.human || t.human) tell(w, 'bien', 'Se apagan las antorchas', `${c.name} y ${t.name} firmaron. Cada quien se queda donde está.`, 0); continue; }
+    if (pact(w, c.id, t.id, 'paz')) { if (c.human || t.human) tell(w, 'bien', 'Se apagan las antorchas', `${c.name} y ${t.name} firmaron. Cada quien se queda donde está.`, w.desks ? t.id : 0); continue; }
     if (w.tick < q.at) { keep.push(q); continue; }
     const mine = edgeOf(t, c.id), side = EDGE_NAME[mine], walls = wallsOf(t, mine);
     if (pushOf(c) + between(w.rng, -0.5, 0.5) > holdOf(t, mine)) {
@@ -76,13 +77,14 @@ export function stepFrontier(w: World): void {
       if (own > 0) (c.lost ??= [0, 0, 0, 0])[back] = own - 1; else { const l = (t.lost ??= [0, 0, 0, 0]); l[mine] = Math.min(MOST_LOST, (l[mine] ?? 0) + 1); }
       if (walls[0]) walls[0].hurt = 3 * TICKS;
       t.tally.hits++;
-      if (t.human) tell(w, 'grave', `${c.name} corrió la cerca por el ${side}`, own > 0 ? 'Recuperó una franja que era suya.' : 'Perdiste una franja con todo lo que tenía encima. Se recupera empujando de vuelta, desde Región.', t.id);
-      else if (c.human) tell(w, 'bien', own > 0 ? `Recuperaste una franja de ${t.name}` : `Le corriste la cerca a ${t.name}`, own > 0 ? 'Lo que había encima vuelve a trabajar.' : 'Cada franja tomada sube 4 % tus negocios.', c.id);
+      if (t.human) tell(w, 'grave', `${c.name} corrió la cerca por el ${side}`, own > 0 ? 'Recuperó una franja que era suya.' : 'Perdiste una franja con todo lo que tenía encima. Se recupera empujando de vuelta, desde Región.', t.id, t.id);
+      if (c.human && (w.desks || !t.human)) tell(w, 'bien', own > 0 ? `Recuperaste una franja de ${t.name}` : `Le corriste la cerca a ${t.name}`, own > 0 ? 'Lo que había encima vuelve a trabajar.' : 'Cada franja tomada sube 4 % tus negocios.', c.id, c.id);
       if (--q.left > 0 && (t.lost?.[mine] ?? 0) < MOST_LOST) keep.push(q);
     } else {
       addMod(w, c, 'rechazo', `Los devolvieron de ${t.name}`, 'obreros', -5, 5); addMod(w, t, 'aguante', `La cerca aguantó a ${c.name}`, 'barrios', 5, 5);
       for (const b of walls) b.wear = Math.min(1, b.wear + 0.18);
-      if (c.human || t.human) tell(w, t.human ? 'bien' : 'mal', t.human ? `${t.name} aguantó por el ${side}` : `No pasaron en ${t.name}`, t.human ? `La gente de ${c.name} se devolvió. Las barricadas quedaron golpeadas.` : 'Tenían más defensa que tú empuje. Con cuarteles se empuja más.', t.human ? t.id : c.id);
+      if (t.human) tell(w, 'bien', `${t.name} aguantó por el ${side}`, `La gente de ${c.name} se devolvió. Las barricadas quedaron golpeadas.`, t.id, t.id);
+      if (c.human && (w.desks || !t.human)) tell(w, 'mal', `No pasaron en ${t.name}`, 'Tenían más defensa que tú empuje. Con cuarteles se empuja más.', c.id, c.id);
     }
   }
   w.clashes = keep;

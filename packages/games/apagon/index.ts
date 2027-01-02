@@ -1,11 +1,11 @@
 // APAGÓN: el reloj de la partida. Un paso mueve las cuatro ciudades, el mercado y lo que pasa entre ellas.
 import { RES, RES_NAME } from './catalog.ts';
 import { clamp } from './rng.ts';
-import { BLOCS, BLOC_NAME, MATCH_MONTHS, TICKS, addMod, debtOf, monthOf, pact, seasonMonth, tell, type City, type Over, type World } from './world.ts';
+import { BLOCS, BLOC_NAME, MATCH_MONTHS, TICKS, addMod, atDesk, debtOf, monthOf, pact, seasonMonth, tell, tellAbout, type City, type Over, type World } from './world.ts';
 import { bail, stepCity } from './economy.ts';
 import { stepMarket } from './market.ts';
 import { think } from './rivals.ts';
-import { rivalLuck, rollEvent } from './events.ts';
+import { deliver, rivalLuck, rollEvent } from './events.ts';
 import { loadOf, stepGrid } from './grid.ts';
 import { holdLost, stepFrontier } from './frontier.ts';
 import { champion, monthOfRound, startRounds } from './rounds.ts';
@@ -47,7 +47,7 @@ export function step(w: World): void {
   w.pacts = w.pacts.filter((p) => p.until > w.tick);
   w.seen = w.seen.filter((s) => s.until > w.tick);
   for (const c of w.cities) { holdLost(c); stepCity(w, c); }
-  stepMarket(w);
+  stepMarket(w); if (w.offers?.length) deliver(w);
   if (w.tick % TICKS === 0) month(w);
 }
 
@@ -62,7 +62,7 @@ function month(w: World): void {
     h.energy.push(Math.round(c.rep.flow.energy.made - c.rep.flow.energy.need) || 0);
     (h.index ??= []).push(indexOf(w, c)); (h.era ??= []).push(c.era);
     c.fear = c.confidence < FALL ? c.fear + 1 : 0;
-    if (c.human && c.fear > 0) tell(w, 'grave', `${String(FALL_MONTHS - c.fear)} meses para perder la ciudad`, 'La confianza está por el piso. Mira en Gente qué grupo no aguanta más.', c.id);
+    if (c.human && c.fear > 0) tell(w, 'grave', `${String(FALL_MONTHS - c.fear)} meses para perder la ciudad`, 'La confianza está por el piso. Mira en Gente qué grupo no aguanta más.', c.id, c.id);
     if (!c.human && c.fear >= 4) { bail(w, c); for (const b of BLOCS) c.blocs[b] = 48; c.people *= 0.85; c.fear = 0; }
   }
   for (const r of RES) { const h = w.market.hist[r]; h.push(Math.round(w.market.price[r] * 100) / 100); if (h.length > 400) h.shift(); }
@@ -70,10 +70,12 @@ function month(w: World): void {
   stepFrontier(w);
   if (isVoteMonth(m)) vote(w);
   if (w.draft) return;
-  for (const c of w.cities) if (!c.human) { think(w, c, SKILL[w.difficulty]); rivalLuck(w, c); }
-  bulletin(w);
-  if (w.pending && w.pending.until <= w.tick) w.pending.until = w.tick + TICKS; // un suceso espera lo que haga falta
-  rollEvent(w);
+  for (const c of w.cities) if (!c.human) { think(w, c, SKILL[w.difficulty]); rivalLuck(w, c); } else if (c.away) think(w, c, SKILL.normal);
+  for (const c of w.desks ? w.cities.filter((o) => o.human) : w.cities.slice(0, 1)) atDesk(w, c, () => {
+    bulletin(w, c);
+    if (w.pending && w.pending.until <= w.tick) w.pending.until = w.tick + TICKS; // un suceso espera lo que haga falta
+    rollEvent(w, c);
+  });
   monthOfRound(w);
   w.over = judge(w);
 }
@@ -98,12 +100,12 @@ function vote(w: World): void {
   w.vote = { month: monthOf(w), bids, winner: win };
   addMod(w, c, 'presidencia', 'Preside la Liga', 'fee', -0.05, 12);
   addMod(w, c, 'presidencia', 'Preside la Liga', 'comerciantes', 4, 12);
-  tell(w, c.human ? 'bien' : 'rival', `${c.name} preside la Liga`, w.mode !== 'partida' ? 'Un año con el peaje más bajo y los comerciantes contentos.' : `Va por ${String(c.presidencies)} de ${String(VOTES)}. Quien llegue a ${String(VOTES)} gobierna la región.`, c.id);
+  const won: [string, string] = [`${c.name} preside la Liga`, w.mode !== 'partida' ? 'Un año con el peaje más bajo y los comerciantes contentos.' : `Va por ${String(c.presidencies)} de ${String(VOTES)}. Quien llegue a ${String(VOTES)} gobierna la región.`]; tellAbout(w, c, ['bien', ...won], ['rival', ...won]);
   // A quien más atacó, si nadie lo quiere, lo sacan de la mesa.
   const bully = w.cities.map((o) => ({ o, l: w.cities.reduce((a, x) => (x === o ? a : a + (x.likes[o.id] ?? 0)), 0) / 3 })).sort((a, b) => a.l - b.l)[0];
   if (bully && bully.l < -38 && bully.o !== c) {
     bully.o.expelled = w.tick + 5 * TICKS;
-    tell(w, bully.o.human ? 'grave' : 'rival', `La Liga expulsa a ${bully.o.name}`, 'Cinco meses sin comerciar con nadie.', bully.o.id);
+    const out: [string, string] = [`La Liga expulsa a ${bully.o.name}`, 'Cinco meses sin comerciar con nadie.']; tellAbout(w, bully.o, ['grave', ...out], ['rival', ...out]);
   }
 }
 
@@ -144,15 +146,17 @@ export function rankOf(w: World): City[] {
 function judge(w: World): Over | null {
   const month0 = monthOf(w);
   const over = (winner: number, how: Over['how']): Over => ({ winner, how, month: month0 });
-  const you = w.cities[0] as City;
-  if (you.fear >= FALL_MONTHS) return over(best(w, 1), 'caida');
-  if (you.bailouts >= BAILOUTS) return over(best(w, 1), 'quiebra');
+  for (const c of w.cities) {
+    const how = !c.human ? null : c.fear >= FALL_MONTHS ? 'caida' : c.bailouts >= BAILOUTS ? 'quiebra' : null; if (!how) continue;
+    if (!w.desks) return over(best(w, 1), how);
+    fall(w, c, how); if (!w.cities.some((o) => o.human)) return over(best(w, 0), how);
+  }
   for (const c of w.cities) {
     c.reign = c.era >= 4 && shareOf(w, c) >= HEGEMONY ? c.reign + 1 : 0;
-    if (c.reign === 1 && w.mode === 'partida') tell(w, c.human ? 'bien' : 'grave', `${c.name} mueve ${String(Math.round(shareOf(w, c) * 100))} % de la región`, c.human ? `Sostenlo ${String(REIGN)} meses y ganas.` : `Si lo sostiene ${String(REIGN)} meses, gana. Hay que frenarla.`, c.id);
+    if (c.reign === 1 && w.mode === 'partida') { const t = `${c.name} mueve ${String(Math.round(shareOf(w, c) * 100))} % de la región`; tellAbout(w, c, ['bien', t, `Sostenlo ${String(REIGN)} meses y ganas.`], ['grave', t, `Si lo sostiene ${String(REIGN)} meses, gana. Hay que frenarla.`]); }
     const v = c.buildings.find((b) => b.kind === 'vela' && b.work === 0);
     if (v && v.lit && v.hurt === 0 && !v.idle) c.candle++; else if (v) c.candle = Math.max(0, c.candle - 1);
-    if (v && c.candle === 1 && w.mode === 'partida') tell(w, c.human ? 'bien' : 'grave', `Prenden la Gran Vela en ${c.name}`, `Doce meses sin que se apague, y gana ${c.name}.`, c.id);
+    if (v && c.candle === 1 && w.mode === 'partida') { const lit: [string, string] = [`Prenden la Gran Vela en ${c.name}`, `Doce meses sin que se apague, y gana ${c.name}.`]; tellAbout(w, c, ['bien', ...lit], ['grave', ...lit]); }
   }
   if (w.mode === 'rondas') { const won = champion(w, (c) => indexOf(w, c)); return won === null ? null : over(won, 'rondas'); }
   if (w.mode === 'infinito') return null;
@@ -165,13 +169,19 @@ function judge(w: World): Over | null {
   if (month0 >= MATCH_MONTHS) return over(best(w, 0), 'indice');
   return null;
 }
+/** En línea, quien pierde la ciudad no acaba la partida de los demás: la Liga la entrega a la máquina. */
+function fall(w: World, c: City, how: 'caida' | 'quiebra'): void {
+  c.fell = { how, month: monthOf(w) }; c.human = false; bail(w, c); for (const b of BLOCS) c.blocs[b] = 48; c.people *= 0.85; c.fear = 0; w.desks![c.id] = null;
+  if (w.recess) w.recess.done = w.recess.done?.filter((i) => i !== c.id);
+  tell(w, 'grave', `${c.by ?? c.name} perdió ${c.name}`, how === 'caida' ? 'Seis meses con la confianza por el piso. Desde hoy la gobierna la Liga.' : 'Tres intervenciones. Desde hoy la gobierna la Liga.', c.id);
+}
 function best(w: World, from: number): number {
   return w.cities.slice(from).map((c) => ({ id: c.id, p: indexOf(w, c) })).sort((a, b) => b.p - a.p)[0]?.id ?? 0;
 }
 
 /** El diario: solo cuenta lo que cambió de verdad. */
-function bulletin(w: World): void {
-  const c = w.cities[0] as City, m = monthOf(w), f = c.rep.flow, t = c.told;
+function bulletin(w: World, c: City): void {
+  const m = monthOf(w), f = c.rep.flow, t = c.told;
   const once = (key: string, on: boolean, rest: number, say: () => void): void => { if (on && (t[key] ?? -99) + rest <= m) { t[key] = m; say(); } };
   once('dark', c.rep.dark > 0, 3, () => { tell(w, 'mal', `Faltan ${String(Math.ceil(f.energy.short))} de energía`, `${String(c.rep.dark)} ${c.rep.dark === 1 ? 'edificio' : 'edificios'} a oscuras. En Gente puedes escoger a quién se le corta primero.`); });
   once('load', m >= 10 && c.rep.dark === 0 && loadOf(c) > 0.96, 9, () => { tell(w, 'mal', `La red va al ${String(Math.round(loadOf(c) * 100))} % de su carga`, 'Pasando de 90 %, una planta se puede disparar y llevarse a otras. Deja margen, repara o pon baterías.'); });
@@ -189,7 +199,7 @@ function bulletin(w: World): void {
   for (const mark of [100, 250, 500, 1000, 2000, 4000]) once(`ppl${String(mark)}`, c.people >= mark, 9999, () => { tell(w, 'bien', `Ya somos ${(mark * 10).toLocaleString('es-CO')}`, 'El registro civil pidió otra mesa.'); });
   once('vote', isVoteMonth(m + 2), 6, () => { tell(w, 'dato', 'En dos meses vota la Liga', w.mode === 'partida' ? 'Pon influencia en Región. Cuatro presidencias y gobiernas.' : 'Pon influencia en Región: presidir baja el peaje.'); });
   // Cómo van las otras: se cuenta antes de que ganen, no cuando ya ganaron.
-  if (w.mode === 'partida') for (const o of w.cities) if (!o.human) for (const q of waysOf(w, o)) if (q.id !== 'liga') once(`cerca${String(o.id)}:${q.id}`, q.v >= NEAR && o.reign === 0 && o.candle === 0, 18, () => { tell(w, 'grave', `${o.name} puede ganar por ${q.name}`, `${q.left}.`, o.id); });
+  if (w.mode === 'partida') for (const o of w.cities) if (o !== c) for (const q of waysOf(w, o)) if (q.id !== 'liga') once(`cerca${String(o.id)}:${q.id}`, q.v >= NEAR && o.reign === 0 && o.candle === 0, 18, () => { tell(w, 'grave', `${o.name} puede ganar por ${q.name}`, `${q.left}.`, o.id); });
   if (w.mode !== 'rondas') once('anuario', m >= 9 && seasonMonth(w) === 0, 6, () => { const r = rankOf(w), i = r.indexOf(c); tell(w, i === 0 ? 'bien' : 'dato', `El año en la región: vas ${['de primera', 'de segunda', 'de tercera', 'de última'][i] ?? ''}`, `${r.map((o, n) => `${String(n + 1)}. ${o.name}, ${String(indexOf(w, o))} puntos`).join('. ')}.`); });
-  for (const o of w.cities) if (!o.human) once(`era${String(o.id)}:${String(o.era)}`, o.era > 1 && o.eraWork === 0, 9999, () => { tell(w, 'rival', `${o.name} entra en otra etapa`, `Ya va por ${['', 'Barrio', 'Industria', 'Concreto', 'Neón'][o.era] ?? ''}.`, o.id); });
+  for (const o of w.cities) if (o !== c) once(`era${String(o.id)}:${String(o.era)}`, o.era > 1 && o.eraWork === 0, 9999, () => { tell(w, 'rival', `${o.name} entra en otra etapa`, `Ya va por ${['', 'Barrio', 'Industria', 'Concreto', 'Neón'][o.era] ?? ''}.`, o.id); });
 }

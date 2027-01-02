@@ -9609,3 +9609,30 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Falta:** entra en el próximo paquete de DAKART; el 1.1.1 que está en `dist/para-subir` no lo trae.
 
 **Qué sigue:** el multijugador de APAGÓN.
+
+## 2027-01-02 — Paso 308: APAGÓN con amigos, y el menú ordenado
+
+**Pedido del dueño (modo nocturno):** hacer esta noche el multijugador de APAGÓN y revisar que el menú quede bien hecho.
+
+**El multijugador (D-209):**
+- De dos a cuatro personas, cada una con su ciudad en su computador. Lo que falte lo juega la máquina. Por rondas o diez años.
+- En la portada, *Con amigos*: abrir una sala o entrar con código o enlace, por internet o en la misma red.
+- Un solo reloj, a la velocidad más baja que alguien pida, con tres pausas por persona. Cada ciudad recibe sus propios sucesos y tiene 75 segundos para contestar.
+- Los tratos entre personas llegan como carta. Lo secreto de cada ciudad no sale de la sala.
+- Si alguien se cae, la máquina cuida su ciudad y hay cinco minutos para volver.
+- La sala de internet quedó publicada, sin nadie jugando en ese momento. DAKART sigue entrando igual.
+
+**El menú:**
+- La portada tiene lo principal arriba y lo demás debajo, más pequeño.
+- *Partida nueva* y *Ajustes* se leían mal encima de la ciudad: todas las pantallas llevan ahora el mismo fondo.
+- En el celular de pie, *Partida nueva*, *Cómo se juega* y la pausa se salían de la pantalla; ya caben. Las flechas del teclado sirven en todas.
+
+**Errores viejos corregidos de paso:** después de 160 noticias dejaban de salir los avisos, la meta de la ronda salía pegada a su título, y a veces quedaba un cuadrito negro sobre el mapa pequeño. Con la ventana baja, las ayudas entre rondas quedaban cortadas.
+
+**Cómo se probó:** 70 pruebas de reglas, sala y conexión en verde; tipos y estilo también. En Chrome, con los efectos reducidos encendidos y dos navegadores a la vez: una partida por rondas de principio a fin con el reloj acelerado, otra partida en la misma sala, pausa, velocidad, trato, recarga y vuelta. Contra la sala publicada se probó la conexión con un programa, no con el juego abierto. **No lo ha jugado una persona.**
+
+**Pendiente del usuario:** jugarlo con alguien en otra casa. En la web, `/jugar/`, APAGÓN, *Con amigos*, *Abrir sala*, y mandar el enlace.
+
+**Falta:** el paquete de APAGÓN para la Tienda con esta versión.
+
+**Qué sigue:** en DAKART, el rally de ahora pasa a ser el Rally 2026 y se diseña el Rally 2027.

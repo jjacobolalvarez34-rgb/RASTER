@@ -2,7 +2,7 @@
 import { BASE_PRICE, ERAS, RES, STOCKS, kind, type Family, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { clamp } from './rng.ts';
 import {
-  BLOCS, CENTER, DT, addMod, around, debtOf, emptyReport, far, lostAt, modOf, pact, persona, tell, trip, winter,
+  BLOCS, CENTER, DT, addMod, around, debtOf, emptyReport, far, lostAt, modOf, pact, persona, tell, tellAbout, trip, winter,
   type Bloc, type Building, type City, type Flow, type Line, type Report, type World,
 } from './world.ts';
 
@@ -141,7 +141,7 @@ export function stepCity(w: World, c: City): void {
   if (c.eraWork > 0 && --c.eraWork === 0) {
     c.era = Math.min(4, c.era + 1) as City['era'];
     c.needsDoctrine = c.era;
-    if (c.human) tell(w, 'bien', 'La cerca se corrió', `Con la etapa ${ERAS[c.era - 1]?.name ?? ''} se abrió terreno alrededor de la ciudad.`, c.id);
+    if (c.human) tell(w, 'bien', 'La cerca se corrió', `Con la etapa ${ERAS[c.era - 1]?.name ?? ''} se abrió terreno alrededor de la ciudad.`, c.id, c.id);
   }
 
   const ready = c.buildings.filter((b) => b.work === 0 || b.next !== null);
@@ -418,7 +418,7 @@ export function bail(w: World, c: City): void {
   for (const b of BLOCS) c.blocs[b] = Math.max(5, c.blocs[b] - 14);
   addMod(w, c, 'intervenida', 'La Liga manda en las cuentas', 'xBuild', 1.3, 12);
   addMod(w, c, 'intervenida', 'La Liga manda en las cuentas', 'comerciantes', -10, 12);
-  tell(w, c.human ? 'grave' : 'rival', `La Liga interviene ${c.name}`, c.human ? 'No había con qué pagar. Perdonan parte de la deuda y las obras cuestan 30 % más durante un año. A la tercera, pierdes la ciudad.' : `${persona(c.persona)?.name ?? c.name} no pudo pagar sus deudas.`, c.id);
+  const title = `La Liga interviene ${c.name}`; tellAbout(w, c, ['grave', title, 'No había con qué pagar. Perdonan parte de la deuda y las obras cuestan 30 % más durante un año. A la tercera, pierdes la ciudad.'], ['rival', title, `${persona(c.persona)?.name ?? c.name} no pudo pagar sus deudas.`]);
 }
 
 /** Lo que cuesta mantener un edificio este mes: con su gente, su desgaste y el cuidado que se escogió. */

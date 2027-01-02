@@ -1,4 +1,6 @@
-# Salas de DAKART por internet
+# Salas de DAKART y APAGÓN por internet
+
+**APAGÓN** (D-209) entra por `/ciudades/CODIGO`. Ahí la sala lleva la partida entera y guarda el mundo cada minuto mientras se juega; está en `src/ciudad.ts`. Lo que sigue es de DAKART.
 
 Un programa pequeño que corre en Cloudflare y reparte los mensajes entre quienes juegan desde casas distintas. Usa las mismas reglas que las salas en red local (`packages/games/derrape/room.ts`). De las carreras no guarda nada. Solo mantiene la lista de salas abiertas, con el apodo de quien manda, y la limpia sola cuando se cierran.
 

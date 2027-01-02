@@ -10,6 +10,8 @@
     "./oruga": "./oruga/index.ts",
     "./risco": "./risco/physics.ts",
     "./apagon": "./apagon/index.ts",
+    "./apagon/room": "./apagon/room.ts",
+    "./apagon/wire": "./apagon/wire.ts",
     "./derrape/event": "./derrape/event.ts",
     "./derrape/room": "./derrape/room.ts",
     "./derrape/wire": "./derrape/wire.ts"

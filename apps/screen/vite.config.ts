@@ -9,7 +9,7 @@ export default defineConfig({
   envDir: fileURLToPath(new URL('../..', import.meta.url)),
   // host: true para que se pueda abrir desde otro equipo de la red (ej. un TV con navegador).
   // /juegos/: los juegos bajados de la tienda (D-032) los sirve el servidor; mismo origen que la pantalla.
-  server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}`, '/espacio': `http://localhost:${SERVER_PORT}`, '/youtube/': `http://localhost:${SERVER_PORT}`, '/sala/': { target: `http://localhost:${SERVER_PORT}`, ws: true } } },
+  server: { host: true, port: SCREEN_PORT, strictPort: true, proxy: { '/juegos/': `http://localhost:${SERVER_PORT}`, '/espacio': `http://localhost:${SERVER_PORT}`, '/youtube/': `http://localhost:${SERVER_PORT}`, '/sala/': { target: `http://localhost:${SERVER_PORT}`, ws: true }, '/ciudades/': { target: `http://localhost:${SERVER_PORT}`, ws: true } } },
   preview: { host: true, port: SCREEN_PORT, strictPort: true },
   // Juegos invitados que vienen con RASTER y se escriben en TypeScript (RISCO, beta): una página más.
   // DAKART y APAGÓN se bajan de la tienda (D-140 y D-205). En desarrollo se sigue abriendo desde aquí.

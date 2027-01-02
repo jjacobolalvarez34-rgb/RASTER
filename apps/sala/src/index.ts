@@ -4,6 +4,7 @@
 
 import { LATE, parseEvents, type DakartEvent } from '@raster/games/derrape/event';
 import { Room, type Peer } from '@raster/games/derrape/room';
+import { Ciudad } from './ciudad';
 import { cleanCode, CODE_SIZE, MAX_CREW, MAX_EYES, type Listed } from '@raster/games/derrape/wire';
 
 // Lo poco que se usa de Cloudflare, sin traer su paquete de tipos.
@@ -11,7 +12,7 @@ interface Socket { binaryType: string; accept(): void; send(d: string | Uint8Arr
 interface Space { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request): Promise<Response> } }
 interface Disk { get<T>(k: string): Promise<T | undefined>; put(k: string, v: unknown): Promise<void>; delete(k: string | string[]): Promise<unknown>; list<T>(): Promise<Map<string, T>> }
 /** Las dos últimas las pone `pnpm publicar`: de ahí salen los eventos. Sin ellas, no hay eventos y lo demás funciona igual. */
-interface Env { SALAS: Space; LISTA: Space; EVENTOS_URL?: string; EVENTOS_KEY?: string }
+interface Env { SALAS: Space; LISTA: Space; CIUDADES: Space; EVENTOS_URL?: string; EVENTOS_KEY?: string }
 declare const WebSocketPair: new () => { 0: Socket; 1: Socket };
 
 /** Todos los que corren, todo el público y unos cuantos que apenas están entrando. */
@@ -22,7 +23,12 @@ const BYE = [1001, 4000];
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/sala/')) return new Response('Salas de DAKART', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    if (url.pathname.startsWith('/ciudades/')) {
+      const city = cleanCode(url.pathname.slice(10));
+      if (city.length !== CODE_SIZE) return new Response(null, { status: 404 });
+      return req.headers.get('upgrade') === 'websocket' ? env.CIUDADES.get(env.CIUDADES.idFromName(city)).fetch(req) : new Response(null, { status: 426 });
+    }
+    if (!url.pathname.startsWith('/sala/')) return new Response('Salas de DAKART y APAGÓN', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (url.pathname === '/sala/abiertas') return req.method === 'GET' ? board(env).fetch(new Request('https://lista/')) : new Response(null, { status: 405 });
     if (url.pathname === '/sala/eventos') return req.method === 'GET' ? board(env).fetch(new Request('https://lista/eventos')) : new Response(null, { status: 405 });
     const code = cleanCode(url.pathname.slice(6));
@@ -31,6 +37,8 @@ export default {
     return env.SALAS.get(env.SALAS.idFromName(code)).fetch(req);
   },
 };
+
+export { Ciudad };
 
 const board = (env: Env): { fetch(r: Request): Promise<Response> } => env.LISTA.get(env.LISTA.idFromName('todas'));
 /** Cada cuánto repite una sala que sigue abierta, y cuándo se da por cerrada la que no volvió a avisar. */

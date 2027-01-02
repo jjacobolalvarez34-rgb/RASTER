@@ -1,6 +1,6 @@
 // APAGÓN: cartas. Las otras ciudades le escriben a la tuya cuando les conviene, y cada una habla a su manera.
 import { clamp, roll } from './rng.ts';
-import { TICKS, addMod, monthOf, pact, type City, type Pact, type World } from './world.ts';
+import { TICKS, addMod, monthOf, pact, tell, type City, type Pact, type World } from './world.ts';
 import { cash, has, lift, need, type Happening } from './happen.ts';
 
 const others = (w: World, c: City): City[] => w.cities.filter((o) => o !== c && !o.human && !o.dead);
@@ -22,7 +22,17 @@ const buyer = (w: World, c: City): City | undefined => others(w, c).sort((a, b) 
 const builder = (w: World, c: City): City | undefined => others(w, c).filter((o) => o.stock.material < 40 * o.era && opinion(o, c) > -40).sort((a, b) => a.stock.material - b.stock.material)[0];
 const load = (c: City): number => Math.round(c.stock.material * 0.4);
 
+/** Lo que propone otra persona, en una partida en línea. */
+const asks = (w: World): City | undefined => w.cities[Number(w.pending?.data.from ?? -1)];
+const peace = (w: World): boolean => w.pending?.data.kind === 'paz';
+
 export const LETTERS: readonly Happening[] = [
+  { id: 'trato', tag: 'Trato', title: 'Te proponen un trato', rest: 0, by: asks, when: () => 0,
+    body: (w) => (peace(w) ? '«Año y medio sin atacarnos, ni tú a mí ni yo a ti». Si van a correr la cerca, también se detiene.' : '«Dos años de peaje más bajo para las dos ciudades».'),
+    choices: [
+      { label: 'Firmar', hint: 'Queda firmado de una vez, para las dos', go: (w, c) => { const o = asks(w), k: Pact['kind'] = peace(w) ? 'paz' : 'comercio'; sign(w, k, c, o, k === 'paz' ? 18 : 24); mind(o, c, 8); if (o) { mind(c, o, 8); tell(w, 'bien', `${c.name} firmó`, k === 'paz' ? 'Un año y medio sin atacarse.' : 'Dos años de tarifas más bajas para las dos.', c.id, o.id); } return 'Firmado.'; } },
+      { label: 'No, gracias', hint: 'Nada cambia', go: (w, c) => { const o = asks(w); if (o) tell(w, 'dato', `${c.name} dijo que no`, peace(w) ? 'No quiere firmar la paz.' : 'No quiere pacto comercial.', c.id, o.id); return 'La propuesta volvió sin firma.'; } },
+    ] },
   { id: 'cartaComercio', tag: 'Carta', title: 'Quieren comerciar contigo', rest: 20, by: trader,
     body: (w, c) => voice(trader(w, c), { ferralia: '«Tenemos hornos, no tiempo. Dos años de tarifas bajas para las dos. Firma o devuelve la pluma».', umbra: '«Qué bonita ciudad. Sería una lástima que pagara tarifas completas. Dos años, trato de amigos».', cenit: '«Hicimos las cuentas por ustedes: con dos años de tarifas bajas ganan las dos. Nosotros, un poquito más».' }),
     when: (w, c) => (monthOf(w) > 5 && trader(w, c) ? 1.5 : 0),

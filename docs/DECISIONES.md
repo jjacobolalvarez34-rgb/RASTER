@@ -2064,3 +2064,19 @@ El orden y las animaciones siguen la lista de mapas de osu!, que el dueño mostr
 **Costo:** la primera carga de cada sesión tarda un poco más, y el cambio de calidad, unos diez segundos en entrar.
 
 **Regla:** un efecto nuevo que solo aparece a veces también se dibuja una vez en la carga (`stage.warm`).
+
+## D-209: APAGÓN con amigos, y la partida la lleva la sala
+
+**Fecha:** 2027-01-02.
+
+**Decisión:** la partida entera corre en la sala, con las mismas reglas del juego de una persona. Cada quien manda solo lo que quiere hacer y recibe una copia del mundo en la que su ciudad es la primera y sin los secretos de las demás. Solo viajan los cambios. Lo propio se adelanta en pantalla para que el toque se sienta y la sala lo confirma.
+
+**Por qué:** nadie puede inventarse plata ni ver lo ajeno abriendo el navegador. Como cada copia pone a su dueño de primero, la interfaz casi no cambió.
+
+**El reloj** es uno solo y va a la velocidad más baja que alguien pida. Con pausas libres, cualquiera congelaba la partida; por eso son tres y se acaban.
+
+**Dónde corre:** el servidor de RASTER para la misma red y, por internet, el mismo programa de las salas de DAKART, que ahora tiene otra clase de sala (`Ciudad`). No se abrió ninguna cuenta ni servicio nuevo.
+
+**Costo:** unos 2 MB por persona en una partida de diez años. Por internet, el mundo se guarda cada minuto mientras se juega, para seguir si Cloudflare reinicia la sala; al terminar se borra.
+
+**Lo que no tiene:** la partida sin final, que pediría guardar mundos durante días.

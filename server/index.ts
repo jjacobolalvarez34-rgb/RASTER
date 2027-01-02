@@ -81,6 +81,7 @@ import {
 import { getLanAddresses, getVpnAddresses, isLocalScreen, isPrivateAddress } from './net/lan.ts';
 import { ScreenPairs } from './net/pairs.ts';
 import { DerrapeRooms, type Doors } from './derrape/rooms.ts';
+import { CityRooms } from './apagon/rooms.ts';
 import { scanRasters, type FoundRaster } from './net/scan.ts';
 
 interface SocketData {
@@ -123,6 +124,8 @@ const debug = process.env.RASTER_DEBUG === '1';
 const startedAt = Date.now();
 /** DAKART con amigos (D-130): salas en red local y por VPN. */
 const derrape = new DerrapeRooms();
+/** APAGÓN con amigos (D-209): la misma idea, pero aquí la sala sí lleva la partida. */
+const cities = new CityRooms();
 /** Direcciones por donde entran los demás a este equipo. */
 const doors = (): Doors[] => {
   const vpn = getVpnAddresses(), at = PROD ? port : SCREEN_PORT;
@@ -142,7 +145,8 @@ const httpServer = createServer((req, res) => {
   // Convertidor de YouTube para PULSO (temporal: se quita cuando RASTER se cobre). RASTER_YOUTUBE=no lo apaga.
   if (req.url?.startsWith('/youtube/') && handleYoutube(req, res)) return;
   // Las direcciones de este equipo solo se le cuentan a su propia pantalla.
-  if (derrape.answer(req, res, () => (isLocalScreen(req.socket.remoteAddress, req.headers.origin) ? doors() : []))) return;
+  const near = (): Doors[] => (isLocalScreen(req.socket.remoteAddress, req.headers.origin) ? doors() : []);
+  if (derrape.answer(req, res, near) || cities.answer(req, res, near)) return;
   // Juegos bajados de la tienda (D-032): también en desarrollo (Vite los pide aquí).
   if (req.url?.startsWith('/juegos/') && serveStatic(storeMounts, req, res)) return;
   if (PROD && req.url !== '/salud' && req.url !== '/red' && req.url !== '/buscar' && req.url !== '/espacio' && serveStatic(mounts, req, res)) return;
@@ -206,6 +210,7 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string,
 });
 
 derrape.attach(httpServer);
+cities.attach(httpServer);
 
 /**
  * Clave del panel del operador. Se guarda en .raster/ (ignorado por git) para que no
@@ -1519,6 +1524,7 @@ function listenShort(done: () => void): void {
   short.listen(SHORT_PORT, '0.0.0.0', () => {
     io.attach(short);
     derrape.attach(short);
+    cities.attach(short);
     controllerPort = SHORT_PORT;
     done();
   });
@@ -1538,6 +1544,7 @@ httpServer.listen(port, '0.0.0.0', () => listenShort(() => {
 function shutdown(): void {
   loop.stop();
   derrape.close();
+  cities.close();
   io.close();
   process.exit(0);
 }

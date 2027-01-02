@@ -1,8 +1,8 @@
 // APAGÓN: todo lo que una ciudad puede hacer. El mundo manda: cada orden dice si se pudo y, si no, por qué.
-import { DOCTRINES, ERAS, RES_NAME, RES_THE, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
+import { DOCTRINES, ERAS, RES, RES_NAME, RES_THE, kind, nextTier, type Grid, type Kind, type Res, type Stock } from './catalog.ts';
 import { between, clamp, roll } from './rng.ts';
 import {
-  BLOC_NAME, SIDE, TICKS, addMod, around, at, bankOf, bridged, debtOf, lostAt, opensAt, roadTo, modOf, monthOf, pact, place, tell,
+  BLOCS, BLOC_NAME, SIDE, TICKS, addMod, around, at, bankOf, bridged, debtOf, lostAt, opensAt, roadTo, modOf, monthOf, pact, place, tell, tellAbout,
   type Bloc, type City, type TradeMode, type World,
 } from './world.ts';
 import { atFront, pushBar, startPush } from './frontier.ts';
@@ -144,6 +144,9 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
   const can = canOp(w, c, cmd.op, cmd.to);
   if (!can.ok) return can;
   const o = opInfo(cmd.op), t = w.cities[cmd.to] as City;
+  // En línea quien ataca no ve por dentro a la otra ciudad: si no escoge, le pegan donde más duele, igual que contra la máquina.
+  if (w.desks && cmd.op === 'siege' && !cmd.res) cmd = { ...cmd, res: [...RES].sort((a, b) => t.rep.flow[b].bought * w.market.price[b] - t.rep.flow[a].bought * w.market.price[a])[0] as Res };
+  if (w.desks && cmd.op === 'propaganda' && !cmd.bloc) cmd = { ...cmd, bloc: [...BLOCS].sort((a, b) => t.blocs[a] - t.blocs[b])[0] as Bloc };
   if ((cmd.op === 'siege' || cmd.op === 'dump') && !cmd.res) return no('Escoge qué cosa');
   if (cmd.op === 'dump' && (cmd.res === 'energy' || c.stock[cmd.res as Stock] < 12)) return no('No tienes suficiente reserva para eso');
   if (cmd.op === 'propaganda' && !cmd.bloc) return no('Escoge a qué grupo');
@@ -155,13 +158,12 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
   const inside = w.seen.some((s) => s.by === c.id && s.of === t.id);
   const caught = roll(w.rng) < caughtChance(t) * (inside && cmd.op !== 'spy' ? 0.5 : 1);
   const who = caught ? c.name : 'Alguien';
-  const mine = t.human;
-  const seenByHuman = (title: string, body: string): void => { tell(w, mine ? 'grave' : 'rival', title, body, t.id); };
+  const felt = (title: string, mine: string, other = mine): void => { tellAbout(w, t, ['grave', title, mine], ['rival', title, other]); };
   switch (cmd.op) {
     case 'spy':
       w.seen = w.seen.filter((s) => !(s.by === c.id && s.of === t.id));
       w.seen.push({ by: c.id, of: t.id, until: w.tick + 12 * TICKS });
-      if (caught && t.human) tell(w, 'mal', `Agarraron a un espía de ${c.name}`, 'Alcanzó a mandar copia de las cuentas.', t.id);
+      if (caught && t.human) tell(w, 'mal', `Agarraron a un espía de ${c.name}`, 'Alcanzó a mandar copia de las cuentas.', t.id, t.id);
       if (caught) grudge(w, c, t, 6);
       return yes(`Tienes ojos en ${t.name} por 12 meses`);
     case 'siege': {
@@ -171,7 +173,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       addMod(w, c, 'bloqueando', `Bloqueas a ${t.name}`, 'xQuota', 1.2, 4);
       grudge(w, c, t, 30);
       t.tally.hits++;
-      seenByHuman(`${c.name} bloquea ${RES_THE[r]} de ${t.name}`, mine ? `Durante 4 meses no puedes comprar ni vender ${RES_NAME[r].toLowerCase()}. Vive de tu reserva o produce.` : 'Los barcos dan la vuelta en la bahía.');
+      felt(`${c.name} bloquea ${RES_THE[r]} de ${t.name}`, `Durante 4 meses no puedes comprar ni vender ${RES_NAME[r].toLowerCase()}. Vive de tu reserva o produce.`, 'Los barcos dan la vuelta en la bahía.');
       return yes(`${t.name} no comercia ${RES_NAME[r].toLowerCase()} por 4 meses`);
     }
     case 'dump': {
@@ -190,7 +192,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       const n = Math.min(t.people * 0.07, c.rep.homes - c.people);
       t.people -= n; c.people += n; t.tally.hits++;
       grudge(w, c, t, 16);
-      seenByHuman(`${n0(n * 10)} personas se van de ${t.name}`, `Prometieron casa y trabajo en ${c.name}.`);
+      felt(`${n0(n * 10)} personas se van de ${t.name}`, `Prometieron casa y trabajo en ${c.name}.`);
       return yes(`Llegaron ${n0(n * 10)} personas de ${t.name}`);
     }
     case 'propaganda': {
@@ -198,7 +200,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       addMod(w, t, `prop${String(c.id)}`, caught ? `Propaganda de ${c.name}` : 'Rumores que nadie firma', b, -12, 6);
       t.tally.hits++;
       if (caught) grudge(w, c, t, 18);
-      seenByHuman(`${who} le habla al oído a los ${BLOC_NAME[b].toLowerCase()} de ${t.name}`, 'Los carteles aparecieron de un día para otro.');
+      felt(`${who} le habla al oído a los ${BLOC_NAME[b].toLowerCase()} de ${t.name}`, 'Los carteles aparecieron de un día para otro.');
       return yes(caught ? 'Funcionó, pero saben que fuiste tú' : 'Funcionó y nadie sabe de dónde vino');
     }
     case 'sabotage': {
@@ -206,14 +208,14 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       const guard = clamp(0.12 * t.rep.security, 0, 0.6);
       if (!list[0] || roll(w.rng) < guard) {
         grudge(w, c, t, 28);
-        tell(w, mine ? 'bien' : 'rival', `Frustran un sabotaje en ${t.name}`, `Los detenidos venían de ${c.name}.`, t.id);
+        const said: [string, string] = [`Frustran un sabotaje en ${t.name}`, `Los detenidos venían de ${c.name}.`]; tellAbout(w, t, ['bien', ...said], ['rival', ...said]);
         return yes('Los agarraron antes de llegar');
       }
       const hit = list[Math.min(list.length - 1, Math.floor(roll(w.rng) * 2))] ?? list[0];
       hit.hurt = 3 * TICKS; t.tally.hits++;
       addMod(w, c, 'clientes', `Clientes que eran de ${t.name}`, 'xMoney', 1.1, 3);
       grudge(w, c, t, caught ? 45 : 8);
-      seenByHuman(`Explota ${kind(hit.kind).name.toLowerCase()} en ${t.name}`, `${caught ? `Todo apunta a ${c.name}.` : 'Nadie se atribuye nada.'} Queda parada 3 meses.`);
+      felt(`Explota ${kind(hit.kind).name.toLowerCase()} en ${t.name}`, `${caught ? `Todo apunta a ${c.name}.` : 'Nadie se atribuye nada.'} Queda parada 3 meses.`);
       return yes(`${kind(hit.kind).name} parada 3 meses${caught ? ', pero saben que fuiste tú' : ''}`);
     }
     case 'push': startPush(w, c, t); grudge(w, c, t, 22); return yes(`En 3 meses empujan a ${t.name}`);
@@ -222,7 +224,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       const d = t.debts.find((x) => x.owner === -1);
       if (d) d.left -= n;
       borrow(t, n, c.id);
-      seenByHuman(`${c.name} compra deuda de ${t.name}`, `${mine ? 'Ahora le pagas' : 'Ahora le paga'} a ${c.name} ${n0(n)} más intereses.`);
+      felt(`${c.name} compra deuda de ${t.name}`, `Ahora le pagas a ${c.name} ${n0(n)} más intereses.`, `Ahora le paga a ${c.name} ${n0(n)} más intereses.`);
       return yes(`${t.name} te debe ${n0(t.debts.find((x) => x.owner === c.id)?.left ?? 0)}`);
     }
     case 'hack':
@@ -230,7 +232,7 @@ function doOp(w: World, c: City, cmd: Extract<Cmd, { t: 'op' }>): Result {
       addMod(w, t, 'apagon', caught ? `El apagón de ${c.name}` : 'Falla en cascada', 'xEnergy', 0.55, 2);
       t.tally.hits++;
       if (caught) grudge(w, c, t, 70);
-      seenByHuman(`Apagón en ${t.name}`, `Cae la red en cascada: 45 % menos energía por 2 meses. ${caught ? `Fue ${c.name}.` : 'Nadie sabe quién fue.'}`);
+      felt(`Apagón en ${t.name}`, `Cae la red en cascada: 45 % menos energía por 2 meses. ${caught ? `Fue ${c.name}.` : 'Nadie sabe quién fue.'}`);
       return yes(caught ? 'Se apagó, y saben que fuiste tú' : 'Se apagó. Nadie sabe quién fue');
   }
 }
@@ -335,7 +337,7 @@ export function act(w: World, id: number, cmd: Cmd): Result {
       if (bad) return no(`${bad.label}: tienes ${n0(bad.have)} de ${n0(bad.want)}`);
       const e = ERAS[c.era]; if (!e) return no('No se puede');
       c.money -= e.money; c.stock.material -= e.mat; c.eraWork = e.months * TICKS;
-      tell(w, c.human ? 'bien' : 'rival', `${c.name} entra en obra mayor`, `En ${String(e.months)} meses empieza la etapa ${e.name}.`, c.id);
+      const said: [string, string] = [`${c.name} entra en obra mayor`, `En ${String(e.months)} meses empieza la etapa ${e.name}.`]; tellAbout(w, c, ['bien', ...said], ['rival', ...said]);
       return yes();
     }
     case 'doctrine': {
@@ -353,8 +355,12 @@ export function act(w: World, id: number, cmd: Cmd): Result {
       if (c.influence < cost) return no(`Faltan ${n0(cost - c.influence)} de influencia`);
       const wait = c.told[`pact${String(t.id)}`] ?? 0;
       if (wait > w.tick) return no('Acaban de decir que no: espera unos meses');
+      if (t.human) {
+        if (!w.desks) return no('Eso lo decide la otra persona');
+        c.influence -= cost; c.told[`pact${String(t.id)}`] = w.tick + 4 * TICKS; (w.offers ??= []).push({ from: c.id, to: t.id, kind: cmd.kind, until: w.tick + 6 * TICKS });
+        return yes(`La propuesta va para ${t.name}. Contesta ${t.by ?? 'quien la maneja'}`);
+      }
       c.influence -= cost;
-      if (t.human) return no('Eso lo decide la otra persona');
       if (pactMood(w, c, t, cmd.kind) + between(w.rng, -8, 8) < (cmd.kind === 'paz' ? 14 : 4)) {
         c.told[`pact${String(t.id)}`] = w.tick + 4 * TICKS;
         return yes(`${t.name} dijo que no`);
