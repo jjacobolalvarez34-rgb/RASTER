@@ -8,7 +8,7 @@ DIR, T, OUT = sys.argv[1:4]; HOJA = len(sys.argv) > 4; W, H = int(os.environ.get
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); JUEGO = os.path.join(RAIZ, 'apps/screen'); os.makedirs(T, exist_ok=True)
 COMPAS, DESDE, FIN = 240 / 168, 0, 6.4  # lo que dura un compás, dónde empieza la canción y cuánto dura el logo
 # (toma, segundo en que empieza, compases, etapa, lugar)
-PLANOS = [('mar-rojo', .6, 2.5, 1, 'Mar Rojo'), ('palmar', 1.2, 1.5, 1, 'El palmar de Yanbu'), ('hisma', .8, 2, 2, 'Hisma'), ('ula', 1.2, 1, 3, 'Al-Ula'), ('lava-fria', 1.6, 1, 4, 'La lava de Jáibar'),
+PLANOS = [('mar-rojo', 1.7, 2.5, 1, 'Mar Rojo'), ('palmar', 1.2, 1.5, 1, 'El palmar de Yanbu'), ('hisma', .8, 2, 2, 'Hisma'), ('ula', 1.2, 1, 3, 'Al-Ula'), ('lava-fria', 1.6, 1, 4, 'La lava de Jáibar'),
           ('nafud', 1.6, 2, 5, 'El Nafud'), ('filo', 1.4, 2, 6, 'El Filo del Mundo'), ('vacio', .8, 3, 7, 'El Cuarto Vacío'), ('estrellas', .8, 2, 8, 'Bir Hima'), ('asir', 1.4, 1, 9, 'Las nubes de Asir'),
           ('camellos', 1.8, 1, 10, 'La Tihama'), ('hisma', 4.6, .5, 0, ''), ('vacio', 6.4, .5, 0, '')]
 VOZ = [(.35, '¡Buenas, buenas! Esto es DAKART, y aquí nadie vino a pasear.'), (17.3, '¡Arena, arena y más arena! ¿Quién se llevó el mar?'), (20.95, 'Aquí hubo mar, Chucho. Hace mucho.'), ('logo', 1.5, '¡Esto fue DAKART! ¡Vuelvan, que hay más tierra!')]
@@ -17,8 +17,8 @@ def ff(*a): subprocess.run(['ffmpeg', '-y', '-v', 'error', *map(str, a)], check=
 
 # Los rótulos: el número de la etapa y el lugar, como los letreros de la transmisión.
 letrero = '<div class="r"><b>%d</b><p><strong>%s</strong><span>Etapa %d de 10</span></p></div>'
-css = ('.r{position:absolute;left:%s;bottom:%s;display:flex;background:#1a1210e6}.r b{display:grid;place-items:center;min-width:1.9em;background:var(--arcilla);color:#000;font:700 %s/1 Unbounded}'
-       '.r p{padding:.7em 1.3em .7em 1em;font-size:%s}.r strong{display:block;font:700 1.5em/1.2 Unbounded;white-space:nowrap}' % (('5vw', '25vh', '3.6vh', '1.75vh') if ALTO else ('4vw', '9vh', '5.6vh', '2.5vh')))
+css = ('.r{position:absolute;left:%s;%s;display:flex;background:#1a1210e6}.r b{display:grid;place-items:center;min-width:1.9em;background:var(--arcilla);color:#000;font:700 %s/1 Unbounded}'
+       '.r p{padding:.7em 1.3em .7em 1em;font-size:%s}.r strong{display:block;font:700 1.5em/1.2 Unbounded;white-space:nowrap}' % (('5vw', 'top:15vh', '3.6vh', '1.75vh') if ALTO else ('4vw', 'bottom:9vh', '5.6vh', '2.5vh')))
 lista = [dict(sale='%s-%d.png' % (t, e), ancho=W, alto=H, css=css, html=letrero % (e, lugar, e)) for t, _, _, e, lugar in PLANOS if e]
 lista.append(dict(sale='cierre.png', ancho=W, alto=H, fondo='#1a1210', css='.c{height:100%%;display:grid;place-content:center;justify-items:center;gap:%s;text-align:center}svg{width:%s;height:auto}strong{font:700 %s/1 Unbounded;color:var(--sol)}span{font-size:%s}' % (('3.2vh', '80vw', '5.4vh', '2.1vh') if ALTO else ('4.5vh', '52vw', '8vh', '3vh')),
                   html='<div class="c">{{LOGO}}<strong>Rally 2027</strong><span>Juégalo gratis en tu navegador</span></div>'))

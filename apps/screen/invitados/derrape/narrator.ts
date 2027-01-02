@@ -61,14 +61,16 @@ export const told = (who: string, text: string): Clip | undefined => STORY.get(`
 
 /** Un pedazo de sonido listo para oírse. `radio`: suena como por el radio del carro. `seat`: de quién es el puesto en la cabina. `rest`: el silencio que deja después. */
 export interface Bit { buf: AudioBuffer; from: number; long: number; radio?: boolean; seat?: 0 | 1; rest?: number }
-let tape: Promise<AudioBuffer | null> | null = null, ready: AudioBuffer | null = null, pack: ArrayBuffer | null = null, story: ArrayBuffer | null = null, asked = false;
+let tape: Promise<AudioBuffer | null> | null = null, lost = false, ready: AudioBuffer | null = null, pack: ArrayBuffer | null = null, story: ArrayBuffer | null = null, asked = false;
 const near = new Map<string, AudioBuffer>();
 const get = (name: string): Promise<ArrayBuffer | null> => fetch(new URL(name, location.href)).then((r) => (r.ok ? r.arrayBuffer() : null));
 /** Baja las grabaciones una sola vez. Si no se puede, la transmisión sigue en letras. */
 export function loadVoice(ctx: BaseAudioContext): Promise<AudioBuffer | null> {
-  return (tape ??= Promise.all([get('narrador.mp3'), get('envivo.mp3')]).then(async ([a, b]) => { pack = b; return (ready = a && b ? await ctx.decodeAudioData(a) : null); }).catch(() => null));
+  return (tape ??= Promise.all([get('narrador.mp3'), get('envivo.mp3')]).then(async ([a, b]) => { pack = b; return (ready = a && b ? await ctx.decodeAudioData(a) : null); }).catch(() => null).then((v) => { lost = !v; return v; }));
 }
 export const voiceTape = (): AudioBuffer | null => ready;
+/** Se intentó cargar la grabación y no se pudo. */
+export const voiceLost = (): boolean => lost;
 /** Baja las voces del rally una sola vez. Si no se pudo, se vuelve a pedir la próxima vez que se entre. */
 export function loadStory(): void {
   if (asked) return;

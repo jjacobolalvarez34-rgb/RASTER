@@ -56,7 +56,7 @@ import { prepare } from './ahead.ts';
 import { kitText, rallyScreens, stateOf } from './rally-camp.ts';
 import { FORCE, Motors, Touch, Triggers, triggers, FIRST_GEAR, type Feel } from './rumble.ts';
 import { Voices } from './voices.ts';
-import { bits, loadStory, loadVoice, storyTape, told as toldBy, voiceTape, type Bit, type Clip } from './narrator.ts';
+import { bits, loadStory, loadVoice, storyTape, told as toldBy, voiceLost, voiceTape, type Bit, type Clip } from './narrator.ts';
 import { byRank, hush, speak, Talk, wait, type Line } from './talk.ts';
 import { TvPanel } from './tv.ts';
 import { CRACKS } from './glass.ts';
@@ -637,7 +637,7 @@ function airTime(r: Race, dt: number): void {
   const l = talk!.now;
   if (tv.aside && tv.aside !== 'carrera' && l && (tv.aside !== 'tabla' || l.board)) d.wait();
   // La voz del equipo queda para cuando las grabaciones no se pudieron cargar.
-  if (l !== said) { said = l; if (l) { if (l.clips && heard()) { utter(l.clips, l.who < 2 ? { seat: l.who as 0 | 1 } : {}); const then = talk!.next?.clips; if (then) void bits(audio!, then).catch(() => {}); } else { quiet(); if (settings.voice && !muted && !voiceTape()) speak(l); } } }
+  if (l !== said) { said = l; if (l) { if (l.clips && heard()) { utter(l.clips, l.who < 2 ? { seat: l.who as 0 | 1 } : {}); const then = talk!.next?.clips; if (then) void bits(audio!, then).catch(() => {}); } else { quiet(); if (settings.voice && !muted && voiceLost()) speak(l); } } }
   // En la cabina, el primer asiento es el de ella.
   stage.talking = l ? 1 - l.who : -1;
   const e = d.tv.eye, q = d.tv.look, far = Math.hypot(q[0] - e[0], q[2] - e[2]) || 1;
@@ -2510,6 +2510,8 @@ let exhibited = Math.floor(Math.random() * TREKS.length);
 function exhibit(): void {
   // Con -1 se sabe si alguien tocó algo mientras cargaba.
   idle = -1;
+  // En el programa de RASTER suena sin que nadie toque nada. Un navegador la deja muda hasta el primer toque.
+  wake();
   exhibited = wrap(exhibited + 1, TREKS.length);
   void start('travesia', TREKS[exhibited]!.id, { demo: true, luck: null, car: CARS[Math.floor(Math.random() * CARS.length)]!.id });
 }

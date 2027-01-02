@@ -9678,3 +9678,25 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Pendiente del usuario:** subir los cuatro archivos de esa carpeta a la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público; este paquete todavía lo trae.
 
 **Qué sigue:** el video del Rally 2027, los reels de DAKART en vivo y el tráiler de APAGÓN.
+
+## 2027-01-02 — Paso 311: videos del Rally 2027 y sonido de la demostración
+
+**Pedidos del dueño (modo nocturno):** videos para promocionar el Rally 2027; y que la demostración de DAKART, la que sale cuando nadie toca nada, deje de sonar con voces robóticas y sin motores.
+
+**Los videos**
+- Están en `D:\Admin\Downloads\DAKART-videos`: `DAKART-rally-2027.mp4` (horizontal) y `DAKART-rally-2027-vertical.mp4`. Duran 35 segundos cada uno, a 60 cuadros.
+- Recorren las diez etapas con su nombre, al ritmo de "Costa a fondo", y cierran con el logo. Chucho y Marisol dicen cuatro frases que ya estaban grabadas: no se gastaron créditos.
+- No muestran la llegada, para no contar el final. No se ha publicado nada.
+
+**La demostración**
+- No era una grabación, sino una carrera en vivo que manejan las máquinas. Como nadie había tocado nada, el juego no prendía su sonido, y el programa usaba la voz del navegador.
+- Ahora prende el sonido al empezar. La voz del navegador queda solo para cuando las grabaciones no se pudieron cargar.
+- En la web, el navegador puede dejarla muda hasta el primer toque. Eso no lo decide el juego.
+
+**El paquete de DAKART 1.2.0** de `dist/para-subir/juegos-2027-01-02/` se rehízo con este arreglo.
+
+**Cómo se probó:** la demostración, en Chrome con el sonido permitido, también con efectos reducidos: se midieron motores y voces grabadas, y la voz del navegador no se usó ni una vez. Cinco archivos de pruebas del juego, tipos y estilo, en verde. Los tres paquetes coinciden con la suma del catálogo. Falta probarla en el programa instalado. De los videos se revisaron hojas de fotogramas y el volumen; nadie los ha oído.
+
+**Pendiente del usuario:** ver los dos videos con sonido, y decir si se publican.
+
+**Qué sigue:** los reels de "DAKART en vivo" y el tráiler de APAGÓN.
