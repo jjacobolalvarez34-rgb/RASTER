@@ -662,3 +662,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
   - [x] (2026-12-30, Paso 265, D-203; falta que el dueño lo pruebe con alguien) Golpes y repuestos que pasan de etapa, taller y presentación en el rally con amigos. Las conversaciones del campamento siguen solo en el rally de uno: cuentan lo que ese jugador hizo.
 
 - [Claude] (2027-01-01, pedido del dueño) **Seguir con RISCO**, a partir de la escena de prueba (Paso 299, `.tmp/risco-escena/`). Antes de empezar, el dueño escoge el color de la criatura y entre usar pixelcore recortado (primera carga de unos 20 segundos en el PC de él) o pasar el estilo al dibujo actual de RISCO.
+
+- (2027-01-01, noche, pedidos del dueño; en este orden, **sin empezar: esperar a que dé el pase**)
+  1. [ ] **DAKART, cabina:** el manubrio le gustó; el temblor se queda. Falta que al meter cambios la mano se mueva a la palanca, y que quien maneja quede un poquito más alto, para ver más. Después, la trabada al caer, el lag y las llantas, y armar el paquete para la Tienda.
+  2. [ ] **PULSO, la cámara marea.** Se acerca y se aleja demasiado y tiembla demasiado, desde el inicio. «Cuando estaba estático era mejor». Quiere la cámara quieta, y movimiento solo en alguna parte, nunca desde el comienzo.
+  3. [ ] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
+  4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
+  5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.

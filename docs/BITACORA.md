@@ -9541,3 +9541,11 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Dónde quedó:** se empezó a leer el código para la trabada al caer, el lag y las llantas de la cabina; no se cambió nada. El dueño pidió primero la lista de pendientes y dirá con qué arrancar.
 
 **Qué sigue:** lo que escoja. Cuando la cabina esté completa, armar DAKART 1.1.1 para la Tienda.
+
+## 2027-01-01 — Paso 304: pedidos nuevos, solo anotados
+
+**Qué pasó:** el dueño manejó con el manubrio nuevo y le gustó; el temblor se queda. Dejó cinco pedidos: la mano a la palanca y quien maneja un poquito más alto en DAKART, la cámara de PULSO que marea, los guiones y la grabación de los reels, un tráiler de APAGÓN que se entienda, y la guerra de prueba, que no lo convence.
+
+**Qué se hizo:** quedaron en `docs/PENDIENTES.md`, en orden. No se cambió código: pidió anotar y no empezar todavía.
+
+**Qué sigue:** esperar su pase.
