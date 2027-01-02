@@ -9596,3 +9596,16 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Falta:** armar el paquete de PULSO 2.30.0 para la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público.
 
 **Qué sigue:** modo nocturno, la lista del dueño en `docs/PENDIENTES.md`: aviso de la transmisión en DAKART, multijugador y menú de APAGÓN, y el Rally 2027.
+
+## 2027-01-01 — Paso 307: DAKART avisa cómo ver la transmisión
+
+**Pedido del dueño:** una señal pequeña, en los primeros segundos del rally o de la travesía, que diga qué tecla presionar para ver la transmisión.
+
+- Sale un letrero bajo el reloj con la tecla B ("Ver la transmisión"), del segundo 1 al 10. Con control dice "Cruceta abajo".
+- Se quita al abrir la transmisión y no vuelve a salir en esa carrera. No sale en pantalla dividida, en celular ni en el tutorial.
+
+**Cómo se probó:** tipos y estilo en verde. En Chrome, en una travesía y con los efectos reducidos encendidos: aparece, se quita al presionar B y no vuelve. No tapa nada a 1100 × 620. No se probó dentro del rally (es la misma condición) ni con un control de verdad.
+
+**Falta:** entra en el próximo paquete de DAKART; el 1.1.1 que está en `dist/para-subir` no lo trae.
+
+**Qué sigue:** el multijugador de APAGÓN.

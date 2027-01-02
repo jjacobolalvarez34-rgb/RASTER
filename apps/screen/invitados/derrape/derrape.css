@@ -2830,6 +2830,49 @@ body.lifting #hud {
   }
 }
 
+/* El aviso de la transmisión: sale donde después se abre el recuadro. */
+#hud-live {
+  position: absolute;
+  right: 4vw;
+  top: 12vh;
+  display: flex;
+  align-items: center;
+  gap: 1.1vh;
+  padding: 0.7vh 1.4vh 0.7vh 1.1vh;
+  border: 0.3vh solid #1a1210;
+  background: #f3ead9;
+  color: #1a1210;
+  font: 700 max(12px, 1.9vh)/1.2 var(--raster-font-mono);
+  text-shadow: none;
+  animation: live-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#hud-live[hidden] {
+  display: none;
+}
+#hud-live i {
+  width: 1.2vh;
+  height: 1.2vh;
+  border-radius: 50%;
+  background: #e4572e;
+  animation: live-dot 1.2s steps(2, jump-none) infinite;
+}
+#hud-live kbd {
+  padding: 0.3vh 0.9vh;
+  background: #1a1210;
+  color: #f3ead9;
+  font: inherit;
+}
+@keyframes live-in {
+  from {
+    transform: translateX(calc(100% + 4vw));
+  }
+}
+@keyframes live-dot {
+  to {
+    opacity: 0.25;
+  }
+}
+
 /* ---- La cámara de fotos ---- */
 #hud-chips {
   position: absolute;

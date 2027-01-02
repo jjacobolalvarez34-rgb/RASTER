@@ -563,10 +563,19 @@ let director: Director | null = null, talk: Talk | null = null, said: Line | nul
 /** El director del recuadro: mientras se está en la cabina, sigue la carrera por su lado. */
 let roving: Director | null = null;
 const panel = new TvPanel();
+/** En los primeros segundos del rally y de la travesía, el HUD dice con qué se ve la transmisión. Quien ya la abrió en esa etapa no lo ve más. */
+const TELL = [1, 10] as const;
+let toldTv: Race | null = null;
+function tellTv(r: Race): void {
+  const on = !!r.trek && mode === 'race' && !fingers && !half && !ride && !lesson && air === 'no' && toldTv !== r && !r.racers[0]!.out && r.time > TELL[0] && r.time < TELL[1];
+  if ($('hud-live').hidden === on) $('hud-live').hidden = !on;
+  if (on) put('live-key', device === 'mando' ? 'Cruceta abajo' : 'B');
+}
 /** Abre o cierra la televisión. La carrera sigue: el carro propio hace lo que diga su dueño, y si nadie lo maneja se queda quieto. */
 function openTv(to: Air): void {
   if (to !== 'no' && (!race || mode === 'menu')) return;
   if (to === air) return;
+  if (race) toldTv = race;
   const on = to !== 'no', was = air;
   air = to;
   stage.tv = null;
@@ -2237,6 +2246,7 @@ function toast(text: string, tone = '', ms = 1500): void {
 let lost = false;
 function hud(r: Race): void {
   chips();
+  tellTv(r);
   // Mientras se presentan los equipos, solo la escena.
   const intro = r.time < -3.4;
   put('hud', intro ? '0' : '1', 'v');

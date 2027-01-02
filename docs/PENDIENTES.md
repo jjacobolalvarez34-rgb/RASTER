@@ -677,7 +677,7 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2027-01-01, 23:10, pedidos del dueño al irse a dormir; **modo nocturno**. Primero se termina PULSO, que estaba a mitad)
   1. [ ] **APAGÓN, el multijugador.** Hacerlo esta noche.
   2. [ ] **APAGÓN, el menú:** revisar que quede bien hecho.
-  3. [ ] **DAKART, aviso de la transmisión:** en los primeros segundos del rally y de la travesía, una señal pequeña que diga qué tecla presionar para ver la transmisión.
+  3. [hecho, Paso 307; va en el próximo paquete] **DAKART, aviso de la transmisión:** en los primeros segundos del rally y de la travesía, una señal pequeña que diga qué tecla presionar para ver la transmisión.
   4. [ ] **DAKART, el rally de ahora pasa a ser el Rally 2026.**
   5. [ ] **DAKART, Rally 2027:** otro rally, diseñado de cero, en ubicaciones más reales. Puede basarse en el recorrido del rally de verdad de este año. Adaptar lo que haga falta. Sigue la regla: ni el nombre ni la marca del rally real.
      - Planear el diálogo. Él conecta ElevenLabs mañana; esta noche, solo escrito.

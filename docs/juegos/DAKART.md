@@ -176,6 +176,7 @@ O, los dos sticks a la vez, o clic en la camarita. Congela la carrera; con Enter
 Al terminar una carrera, el resultado trae **"Ver repetición"**. La carrera se vuelve a correr entera, con los mismos golpes, el mismo polvo y los mismos ruidos, y se mira con otras cámaras.
 
 - **Los momentos se marcan solos** en la línea de tiempo: salida, saltos, derrapes largos, derribos, choques fuertes, adelantos, explosiones y meta. Abre por el mejor, y se salta de uno a otro.
+- **Aviso al arrancar** (Paso 307): en el rally y la travesía, del segundo 1 al 10, un letrero bajo el reloj dice qué tecla abre la transmisión. Se quita al abrirla.
 - **Cámaras:** automática (las de la transmisión, que cortan solas), la del piloto, o una fija: helicóptero, dron, carro escolta, ruta, a ras de piso, grúa y a bordo. "Otros cortes" cambia las que escogió la automática. Se puede seguir a cualquier carro.
 - **Velocidad:** normal, lenta, muy lenta o doble.
 - **Guardar video:** el trozo marcado, de 1 a 60 segundos, sale como MP4 de 1920 × 1080 (o 1080 × 1920 si es vertical) a 30 cuadros, con el sonido de la carrera, con o sin música, y el logo en la esquina. Queda en Descargas. Sale igual de fluido en un equipo lento: solo se demora más.
