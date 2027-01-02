@@ -9810,3 +9810,15 @@ Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase cort
 **Pendiente del usuario:** construirla y decir si se ve bien y si hace falta.
 
 **Qué sigue:** publicar la sala con esta versión y el resumen de la noche.
+
+## 2027-01-02 · Paso 317: `/jugar/` estaba en negro, y la sala publicada con APAGÓN nuevo
+
+**Qué pasó:** al revisar la sala recién publicada desde la web, `https://rastermamut.pages.dev/jugar/` salía en negro. Error nuestro, del Paso 308: esa página lleva el servidor de RASTER adentro, y las salas nuevas de APAGÓN cargan `ws`, que en un navegador no existe. Estuvo así desde las 00:16 hasta este arreglo. Los juegos abiertos por su propia dirección (`/jugar/invitados/apagon/`) y desde `/apagon/` y `/dakart/` sí funcionaban. No se notó porque tras el Paso 308 no se corrió `pnpm test:web`.
+
+**Qué se hizo:**
+
+- `apps/screen/web/shims/apagon-rooms.ts`: el sustituto de las salas para la web, como el que ya tenía DAKART, y su línea en `vite.web.config.ts`.
+- `apps/screen/web/rooms.test.ts`, dentro de `pnpm test`: si un archivo del servidor usa `ws` y no tiene sustituto, la prueba falla. Ya no depende de acordarse de compilar la web.
+- La sala en internet quedó publicada con la versión 2 de APAGÓN (la de la Policía). Se abrió una sala de prueba desde la web pública: dio código y quedó en espera.
+
+**Cómo se probó:** web compilada y recorrida: el catálogo y los ocho juegos abren. Dos pruebas de la web fallan (*Con amigos* y la del celular); se revisan en el paso siguiente.

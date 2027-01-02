@@ -29,6 +29,7 @@ export default defineConfig({
       { find: /^socket\.io$/, replacement: shim('socket-io-server.ts') },
       { find: /^.*\/update\/update\.ts$/, replacement: shim('update.ts') },
       { find: /^.*\/derrape\/rooms\.ts$/, replacement: shim('derrape-rooms.ts') },
+      { find: /^.*\/apagon\/rooms\.ts$/, replacement: shim('apagon-rooms.ts') },
       { find: /^node:fs\/promises$/, replacement: shim('fs-promises.ts') },
       { find: /^node:fs$/, replacement: shim('fs.ts') },
       { find: /^node:path$/, replacement: shim('path.ts') },
