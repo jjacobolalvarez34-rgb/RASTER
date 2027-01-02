@@ -9860,3 +9860,11 @@ Todo lo que el dueño pidió al irse a dormir está hecho y subido: multijugador
 **Regla desde ahora:** si cambia algo de `server/`, se corre también `pnpm test:web`, con `.env.local` cargado.
 
 **Qué sigue:** la lista de la noche está completa. Lo que falta es del dueño y está en el resumen del Paso 318.
+
+## 2027-01-02 · Paso 320: la partida simulada completa, al día
+
+**Resultado:** de 73 pruebas de `pnpm test:e2e` pasaron 67 y fallaron 6 (Estela, TRAZO y ORUGA). No era el juego ni lo de anoche: desde el 28 de diciembre DAKART va de primero en el catálogo, y esas seis todavía contaban flechas. Ahora buscan el juego por su nombre con el ayudante `seek`, y pasan las seis.
+
+**Cómo se probó:** la batería completa una vez, y después solo las corregidas. No se repitió entera: lo único que cambió fue el archivo de pruebas.
+
+**Qué sigue:** lo del dueño, en el resumen del Paso 318.

@@ -2097,7 +2097,8 @@ test('modo solitario: una persona con el teclado juega Estela contra dos bots', 
   await page.goto(`${SCREEN}/?modo=consola`);
   await expect(page.getByTestId('console')).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
-  // Enter sin haber tocado nada: las flechas entran en "¿Quién juega?", y Enter otra vez empieza
+  await seek(page.locator('.game-card.is-sel'), 'estela', () => page.keyboard.press('ArrowRight'));
+  // Enter sin elegir mando: las flechas entran en "¿Quién juega?", y Enter otra vez empieza
   // (la partida espera a que el servidor tenga al jugador recién entrado).
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
@@ -2130,6 +2131,7 @@ test('Estela con objetos reales (D-023): un muro trazado en la pared es obstácu
   const deco = { id: 'o3', name: 'Planta', role: 'decorativo', shape: 'rect', points: [{ x: 0.8, y: 0.2 }, { x: 0.9, y: 0.2 }, { x: 0.9, y: 0.3 }, { x: 0.8, y: 0.3 }] };
   await layout([muro, rebote, deco]);
   try {
+    await seek(page.locator('.game-card.is-sel'), 'estela', () => page.keyboard.press('ArrowRight'));
     await page.keyboard.press('Enter'); // Estela: las flechas entran
     await page.keyboard.press('Enter'); // y empieza, contra bots
     type Obs = { role: string; points: { x: number; y: number }[] }[];
@@ -2260,8 +2262,7 @@ test('TRAZO todos contra todos: con dos jugadores se elige el modo y empieza la 
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   type Dbg = { frames: number; heroes: { x: number }[]; foes: number; phase: string; wave: number; mode: string };
   const dbg = () => page.evaluate(() => (window as unknown as { __trazo: Dbg }).__trazo);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+  await seek(page.locator('.game-card.is-sel'), 'trazo', () => page.keyboard.press('ArrowRight'));
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
   // La otra mitad del teclado entra con Espacio.
@@ -2299,9 +2300,7 @@ test('ORUGA con dos mitades del teclado: los tanques andan, cargan, disparan y l
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   type Dbg = { frames: number; phase: string; round: number; tanks: { id: string; x: number; hp: number }[]; craters: number; shots: number };
   const dbg = () => page.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'oruga');
+  await seek(page.locator('.game-card.is-sel'), 'oruga', () => page.keyboard.press('ArrowRight'));
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-kb-0')).toHaveClass(/is-in/);
   await page.keyboard.press('Space');
@@ -3474,8 +3473,7 @@ test('con un amigo por VPN: su pantalla entra a la sala con 60 ms de atraso, mid
     await expect(guest.locator('.game-card[data-id="amigo"]')).toHaveCount(0);
 
     // Su teclado entra y empieza TRAZO en la sala del anfitrión.
-    await guest.keyboard.press('ArrowRight');
-    await expect(guest.locator('.game-card.is-sel')).toHaveAttribute('data-id', 'trazo');
+    await seek(guest.locator('.game-card.is-sel'), 'trazo', () => guest.keyboard.press('ArrowRight'));
     await guest.keyboard.press('Enter');
     await expect(guest.getByTestId('lineup-kb-0')).toHaveClass(/is-in/, { timeout: 10_000 });
     await guest.keyboard.press('Enter');
@@ -3700,8 +3698,7 @@ test('ORUGA solo: entran dos bots que apuntan y disparan sin que nadie los toque
   await expect.poll(() => page.evaluate(() => (window as unknown as { __raster: { ready: boolean } }).__raster.ready)).toBe(true);
   type Dbg = { phase: string; tanks: { id: string }[]; shots: number };
   const dbg = () => page.evaluate(() => (window as unknown as { __oruga: Dbg }).__oruga);
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
+  await seek(page.locator('.game-card.is-sel'), 'oruga', () => page.keyboard.press('ArrowRight'));
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('lineup-hero')).toContainText('TANKS TANKS');
   await page.keyboard.press('Enter');
