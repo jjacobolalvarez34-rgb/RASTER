@@ -1385,8 +1385,15 @@ const kinEase=p=>p<=0?0:p>=1?1:p*p*(3-2*p);
 /** La cámara para jugar: una pose cada CALM_GAP segundos y no una por palabra, sin vueltas completas, y una letra que se
  *  atraviesa muy de vez en cuando. Lo que alguien puso a mano en su nivel se respeta. */
 const CALM_GAP=1.8,CALM_DIVE=14;
-function kinCalm(moves,stunts,own){let last=-9,dive=-CALM_DIVE/2;const hand=own||[];
-  return{moves:moves.filter(m=>m.t-last>=CALM_GAP&&(last=m.t,true)),stunts:stunts.filter(s=>hand.includes(s)||s.k==='dive'&&s.t-dive>=CALM_DIVE&&(dive=s.t,true))}}
+function kinCalm(moves,stunts,own,big){let last=-9,dive=-99;const hand=own||[],inside=t=>!!big&&t>=big.t0&&t<big.t1;
+  return{moves:moves.filter(m=>inside(m.t)&&m.t-last>=CALM_GAP&&(last=m.t,true)),stunts:stunts.filter(s=>hand.includes(s)||s.k==='dive'&&inside(s.t)&&s.t-dive>=CALM_DIVE&&(dive=s.t,true))}}
+/** El momento grande: la sección con más fuerza de la segunda mitad (a igual fuerza, el último coro). En NORMAL la cámara y la
+ *  letra solo se mueven ahí; el resto de la canción la cámara va quieta. Devuelve {t0,t1} o null si no cabe. */
+const BIG_MAX=16,BIG_MIN=5;
+function kinBig(lines,end){const secs=[];for(const l of lines||[]){const s=secs[secs.length-1];if(s&&s.n===l.section)s.l.push(l);else secs.push({n:l.section,l:[l]})}let best=null;
+  secs.forEach((s,i)=>{const t0=s.l[0].t-.4,t1=Math.min(t0+BIG_MAX,(i+1<secs.length?secs[i+1].l[0].t:end)-.4);if(t0<end*.45||t1-t0<BIG_MIN)return;
+    const e=s.l.reduce((a,l)=>a+(isFinite(l.e)?l.e:.5),0)/s.l.length+(/coro|chorus|estribillo|final/i.test(s.n||'')?.15:0);if(!best||e>=best.e)best={t0,t1,e}});
+  return best}
 /** La pose i cuando ya pasaron d segundos: sigue acercándose y girando despacio, y si nadie canta vuelve al centro. */
 function kinDrift(moves,i,d){const m=moves[i];if(!m)return CAM_REST;const f=Math.min(d,1.6),c=Math.min(1,Math.max(0,(d-1.6)/1.2)),w=1-c*c*(3-2*c),o={z:m.z*(1+.035*f),r:m.r+(i%2?1:-1)*.022*f,dx:m.dx,dy:m.dy};
   for(const n of ['z','r','dx','dy'])o[n]=CAM_REST[n]+(o[n]-CAM_REST[n])*w;return o}
@@ -2781,11 +2788,13 @@ const cam={x:0,y:0,zoom:1,rot:0,flowGoal:0,flow:0,dyn:.5,ax:.5,ay:.5,shot:SHOTS.
 // Valor de los disparadores en el cuadro actual (se calcula en fx) y la vista de depuración (tecla T o ?disparadores).
 let trS=sampleTriggers(null,0,{}),showTrig=/[?&]disparadores\b/.test(location.search);
 window.__pulsoTriggers=()=>LV&&LV.triggers?{count:LV.triggers.list.length,state:{...trS}}:null;
-function setShot(name,cut){cam.shot=SHOTS[name];cam.shotT=0;if(name==='intro'){const s=shotTarget();cam.zoom=s.z;cam.rot=s.r;cam.ax=s.ax;cam.ay=s.ay}else if(cut)flash=Math.max(flash,.08)}
+function setShot(name,cut){cam.shot=SHOTS[name];cam.shotT=0;if(name==='intro'){const s=shotTarget();cam.zoom=s.z;cam.rot=s.r;cam.ax=s.ax;cam.ay=s.ay}else if(cut&&shotLive(gt))flash=Math.max(flash,.08)}
 function shotTarget(){const s=cam.shot;let z=s.z*(1+Math.min(.12,cam.shotT*.018)),ax=s.ax,ay=s.ay;if(!portrait&&!kinMax()&&s!==SHOTS.intro&&s!==SHOTS.outro)z=1+(z-1)*.5;if(portrait){z=1+(z-1)*.5;ax=Math.min(ax,.3)}
+  // Para jugar, la cámara se queda en un solo plano: nada de acercarse y alejarse con cada frase.
+  const live=s===SHOTS.outro||s===SHOTS.menu?1:shotLive(gt),F=SHOTS.follow;z=lerp(F.z,z,live);ax=lerp(F.ax,ax,live);ay=lerp(portrait?F.ay:.54,ay,live);
 
   const f=cam.flowGoal,vf=Math.abs(Math.sin(f)),sg=Math.sin(f)<0?1:-1,back=Math.max(0,-Math.cos(f));ax=lerp(lerp(ax,.5+.07*sg,vf),1-ax,back);ay=lerp(ay,.5+.25*sg,vf);z*=lerp(1,portrait?1.05:.74,vf*vf);
-  return{z,ax,ay,r:s.r*(1-vf*.6)*(.45+cam.dyn)}}
+  return{z,ax,ay,r:s.r*(1-vf*.6)*(.45+cam.dyn)*live}}
 
 function segsAt(x){const out=[];for(let i=si;i<LV.segs.length&&LV.segs[i].x0<=x+8+(LV.maxDx||0);i++){const s=LV.segs[i],q=s.g?x-gOf(s).dx:x;if(q>=s.x0-8&&q<=s.x1+8&&!isOff(s)&&!(s.fragile&&s.breakAt!==undefined&&gt>=s.breakAt))out.push(s)}return out}
 function segAt(x){return segsAt(x)[0]||null}
@@ -2943,7 +2952,7 @@ function showResults(){
   const nx=rankNext(rank,pct,hits);if(nx&&LV.total>7)$('rRec').append(Object.assign(document.createElement('small'),{textContent:nx}))}
   if(!practice){stats.games++;stats.score+=score;stats.lit+=lit;store.set(owned('pulso-stats'),stats)}accPlayed();
   $('hud').classList.remove('on');$('bPause').style.display='none';$('results').classList.add('on');if(!infinite)finCount();
-  if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}
+  if(bus){bus.out.gain.setTargetAtTime(0,AC.currentTime+1,1.2)}endTuneSoon(rank)
 }
 // La pantalla de pausa: a la izquierda las opciones, como en la portada (la bola brinca a la elegida); a la derecha por
 // dónde va la canción, dónde se ha chocado y cómo va la partida.
@@ -3046,12 +3055,15 @@ function crash(x,y){hits++;combo=0;rhythmStreak=0;resonance=Math.max(0,resonance
   if(bus){const f=bus.filt.frequency,n=AC.currentTime;f.cancelScheduledValues(n);f.setValueAtTime(500,n);f.exponentialRampToValueAtTime(20000,n+.8)}return false}
 
 
+/** Un giro del mapa vale si lo puso alguien a mano o si cae en el momento grande, con tiempo de volver: uno solo, y se endereza al acabar. */
+const turnLive=t=>kinMax()||camOwn()||!t||inBig(t,2.5);
 function update(t,dt){
   const v=LV.path.vAt(t),b=ball,segs=LV.segs;updateGroups(t);
   while(shotI<LV.shots.length&&t>=LV.shots[shotI].t){const s=LV.shots[shotI++];if(b.state!=='asc')setShot(s.name,s.cut)}
-  while(turnI<LV.turns.length&&t>=LV.turns[turnI].t){const tr=LV.turns[turnI++];cam.flowGoal=tr.a;if(tr.label){
+  while(turnI<LV.turns.length&&t>=LV.turns[turnI].t){const tr=LV.turns[turnI++];if(!turnLive(tr.t)||cam.flowGoal&&!kinMax()&&!camOwn())continue;cam.flowGoal=tr.a;if(tr.label){
     flash=Math.max(flash,.12);cam.shake=Math.max(cam.shake,.18);const e=$('orient');e.classList.remove('on');e.querySelector('b').textContent=tr.label;void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1900)
   }}
+  if(cam.flowGoal&&!kinMax()&&!camOwn()&&!inBig(t))cam.flowGoal=0;
   while(sectI<LV.sects.length&&t>=LV.sects[sectI].t){const e=$('sect');e.classList.remove('on');e.textContent=LV.sects[sectI++].name;void e.offsetWidth;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
   while(filterI<LV.filters.length&&t>=LV.filters[filterI].t){const f=LV.filters[filterI++];if(bus){const q=bus.filt.frequency,n=AC.currentTime;q.cancelScheduledValues(n);q.setValueAtTime(clamp(q.value,60,20000),n);q.exponentialRampToValueAtTime(clamp(f.cut,60,20000),n+Math.max(.02,f.dur))}}
   if(t>-.6)$('card').classList.remove('on');if(t>4)$('hint').classList.remove('on');
@@ -3156,9 +3168,9 @@ function update(t,dt){
   cam.flow+=(cam.flowGoal-cam.flow)*(1-Math.exp(-dt*lerp(1.2,2.4,cam.dyn)*(kinMax()?2:1)));
   const s=shotTarget(),k=1-Math.exp(-dt*lerp(.55,1.5,cam.dyn)*(kinMax()?2.4:1));
   cam.shotT+=dt;cam.zoom+=(s.z-cam.zoom)*k;cam.rot+=(s.r-cam.rot)*k;cam.ax+=(s.ax-cam.ax)*k;cam.ay+=(s.ay-cam.ay)*k;
-  const fy=b.state==='asc'?b.y:inFlight()?lerp(corrY,b.y,.2):lerp(b.groundY-R,b.y,.32)+(kinOn()?0:pathDrop(LV.path.vAt(t))*.3),cx=b.x+Math.sin(t*.5)*8;
+  const fy=b.state==='asc'?b.y:inFlight()?lerp(corrY,b.y,.2):lerp(b.groundY-R,b.y,.32)+pathDrop(LV.path.vAt(t))*.45*(1-kinLive(t)),cx=b.x+Math.sin(t*.5)*8*kinLive(t);
   if(respawnCam>0){respawnCam=Math.max(0,respawnCam-dt);const rk=1-Math.exp(-dt*7);cam.x+=(cx-cam.x)*rk;cam.y+=(fy-cam.y)*rk}
-  else{cam.y+=(fy-cam.y)*(1-Math.exp(-dt*(kinMax()?4.5:kinOn()?3:2)));cam.x=cx}
+  else{cam.y+=(fy-cam.y)*(1-Math.exp(-dt*(kinMax()?4.5:2+kinLive(t))));cam.x=cx}
   cam.air+=((b.grounded?0:1)-cam.air)*(1-Math.exp(-dt*4));
   const sec=LV.lines[curLine]?LV.lines[curLine].section:'';
   bars+=((Math.abs(Math.sin(cam.flowGoal))>.8?.02:(/CORO/i.test(sec)||t<0||b.state==='asc')?.115:.05)-bars)*(1-Math.exp(-dt*1.5));
@@ -3169,9 +3181,9 @@ function fx(dt,t){
   powStep(dt);for(let i=rings.length-1;i>=0;i--){rings[i].life+=dt;if(rings[i].life>.5)rings.splice(i,1)}
   flash=Math.max(0,flash-dt*1.6);cam.shake=Math.max(0,cam.shake-dt*4);
   trS=sampleTriggers(LV&&LV.triggers,t,trS);if(trS.shake>cam.shake)cam.shake=trS.shake;
-  const sk=9*cam.shake*shakeK(),mv=kinMax()?1:.5;cam.sx=(Math.random()-.5)*sk;cam.sy=(Math.random()-.5)*sk;
-  const dy=cam.dyn;cam.zE=cam.zoom*(1+beat*(.006+.045*dy)*mv)*(1-cam.air*.05)*trS.zoom*(1+kin.z);kinDecay(dt);
-  cam.rE=kin.r+trS.rot+cam.rot*mv+cam.flow+(Math.sin(t*.6)*.008+Math.sin(t*.23)*.007)*(.4+1.8*dy)+cam.air*.012+beat*dy*dy*.014*mv*Math.sin(t*1.7);
+  const sk=9*shakeOf(cam.shake),lv=LV?kinLive(t):1,own=LV?shotLive(t):1,mv=(kinMax()?1:.5);cam.sx=(Math.random()-.5)*sk;cam.sy=(Math.random()-.5)*sk;
+  const dy=cam.dyn;cam.zE=cam.zoom*(1+beat*(.006+.045*dy)*mv*lv)*(1-cam.air*.05*lv)*lerp(1,trS.zoom,own)*(1+kin.z);kinDecay(dt);
+  cam.rE=kin.r+trS.rot*own+cam.rot*mv+cam.flow+((Math.sin(t*.6)*.008+Math.sin(t*.23)*.007)*(.4+1.8*dy)+cam.air*.012+beat*dy*dy*.014*mv*Math.sin(t*1.7))*lv;
   if(analyser){analyser.getByteFrequencyData(fData);analyser.getByteTimeDomainData(tData);let s=0;for(let i=1;i<6;i++)s+=fData[i];s/=5*255;
     bassAvg+=(s-bassAvg)*Math.min(1,dt*2);beat=Math.max(beat-dt*3.5,clamp((s-bassAvg)*3.2,0,1))}
   kinCamera(t,dt);
@@ -3272,12 +3284,23 @@ function drawRobotSign(t,Z){if(mode==='editor')return;let h=null;for(let i=hzI;i
 const kin={z:0,r:0,side:1,c:CAM_REST,p:CAM_REST,vy:0};
 const kinOn=()=>SET.kin!=='suave',kinMax=()=>SET.kin==='todo';
 /** Cuánto se mueve la cámara y cuánto tiembla, según el ajuste. */
-const kinK=()=>kinMax()?1:.3,shakeK=()=>kinMax()?1:kinOn()?.35:.2;
+const kinK=()=>kinMax()?1:.3;
+/** ¿La cámara de este nivel la puso alguien a mano? Esa se respeta. */
+const camOwn=()=>!!LV&&!!LV.S&&!!LV.S.level&&!(LV.doc&&LV.doc.kin);
+const bigOf=L=>{if(L.big!==undefined)return L.big;const S=L.sects||[];return L.big=kinBig((L.lines||[]).map(l=>({t:l.t,e:l.e,section:l.section||(S.filter(q=>q.t<=l.t+.5).pop()||{}).name})),L.endT)};
+/** ¿Ya va en el momento grande? antes: cuántos segundos antes del final deja de contar. */
+const inBig=(t,antes=0)=>{const b=LV&&kinOn()&&!camOwn()?bigOf(LV):null;return !!b&&t>=b.t0&&t<b.t1-antes};
+/** Cuánto se mueve la cámara sola: 1 en AL MÁXIMO; en NORMAL 0, menos en el momento grande; en SUAVE siempre 0. */
+function kinLive(t){if(kinMax())return 1;if(!inBig(t))return 0;const b=bigOf(LV);return kinEase((t-b.t0)/.8)*kinEase((b.t1-t)/1.2)}
+/** Lo mismo para las tomas, los acercamientos y los giros del mapa: en un nivel con cámara propia valen siempre. */
+const shotLive=t=>camOwn()?1:kinLive(t);
+/** Cuánto tiembla. Para jugar solo se siente un choque o un golpe muy fuerte, y apenas. */
+const shakeOf=s=>kinMax()?s:camOwn()?s*.2:Math.max(0,s-.6)*.5;
 /** Las poses y piruetas que tocan con el ajuste puesto. */
-const kinNow=()=>kinMax()?LV:LV.calm||(LV.calm=kinCalm(LV.moves,LV.stunts||[],LV.handStunts));
+const kinNow=()=>kinMax()?LV:LV.calm||(LV.calm=kinCalm(LV.moves,LV.stunts||[],LV.handStunts,bigOf(LV)));
 /** Qué tan fuerte se mueve todo: sube con la energía y con la racha. */
 const kinAmp=e=>(.55+.45*clamp(e,0,1))*(.85+.3*Math.min(1,combo/32));
-function kinPunch(z,r){if(!kinOn())return;kin.side=-kin.side;const k=kinK();kin.z=Math.min(.24*k,kin.z+z*k);kin.r=clamp(kin.r+r*k*kin.side,-.13*k,.13*k)}
+function kinPunch(z,r){const k=kinK()*kinLive(gt);if(!k)return;kin.side=-kin.side;kin.z=Math.min(.24*k,kin.z+z*k);kin.r=clamp(kin.r+r*k*kin.side,-.13*k,.13*k)}
 function kinDecay(dt){const k=Math.exp(-dt*7);kin.z*=k;kin.r*=k}
 /** Pixeles de pantalla que quedan delante de la bola, mirando hacia donde corre (la cámara puede estar de lado). */
 function kinAhead(ax,ay,rot){const c=Math.cos(rot),s=Math.sin(rot),x=c>.01?(W-ax)/c:c<-.01?-ax/c:1e9,y=s>.01?(H-ay)/s:s<-.01?-ay/s:1e9;return Math.max(1,Math.min(x,y))}
@@ -3289,16 +3312,18 @@ function kinRoom(dir){const c=Math.cos(dir),s=Math.sin(dir),k=clamp((1-c)/.35,0,
 const kinSpot={k:0,x:.3,y:.58};
 /** La coreografía de la cámara en cada cuadro. El zoom nunca deja ver menos de KIN_SEE segundos de camino. */
 function kinCamera(t,dt){if(!LV||!LV.moves||!kinOn()||ball.state==='asc'){kin.c=kin.p=CAM_REST;kin.vy=kinSpot.k=0;return}
-  const now=kinNow(),calm=!kinMax(),amp=kinK()*(portrait?.55:1)*(.9+.25*Math.min(1,combo/24));kin.c=kinCamAt(now.moves,now.stunts,t,amp,calm);kin.p=kinCamAt(now.moves,now.stunts,t-.045,amp,calm);
+  const now=kinNow(),calm=!kinMax(),live=kinLive(t),amp=live*kinK()*(portrait?.55:1)*(.9+.25*Math.min(1,combo/24));kin.c=kinCamAt(now.moves,now.stunts,t,amp,calm);kin.p=kinCamAt(now.moves,now.stunts,t-.045,amp,calm);
   kin.vy+=((ball.grounded?0:clamp(ball.vy/JUMP,-1,1))-kin.vy)*(1-Math.exp(-dt*9));
-  cam.zE*=kin.c.z*(1+.16*escNext*escNext);cam.rE+=kin.c.r+kin.vy*.07*kinK();
+  cam.zE*=kin.c.z*(1+.16*escNext*escNext*live);cam.rE+=kin.c.r+kin.vy*.07*kinK()*live;
   let rest=cam.rE;for(const s of now.stunts)if(s.k==='spin'&&t>s.t&&t<s.t+s.dur){const p=(t-s.t)/s.dur;rest-=s.side*Math.PI*2*p*p*(3-2*p)}
   // Hacia dónde va de verdad en la pantalla: el giro de la cámara más lo empinado del camino.
-  const v=LV.path.vAt(t),slope=Math.atan2(pathDrop(v),v*.5),dir=rest+slope,room=kinRoom(dir),rk=1-Math.exp(-dt*5);for(const n in room)kinSpot[n]+=(room[n]-kinSpot[n])*rk;
+  const v=LV.path.vAt(t),slope=Math.atan2(pathDrop(v),v*.5),dir=rest+slope,room=kinRoom(dir),rk=1-Math.exp(-dt*5);room.k*=live;for(const n in room)kinSpot[n]+=(room[n]-kinSpot[n])*rk;
   // La bola nunca se va a la orilla: si la cámara la empuja, el cuadro se corre para dejar ver el piso donde va a caer.
-  const Z=base*cam.zE,px=(ball.x-cam.x)*Z,py=(ball.y-cam.y)*Z,co=Math.cos(cam.rE),si=Math.sin(cam.rE),bx=px*co-py*si,by=px*si+py*co,X=W*(cam.ax+kin.c.dx)+bx,Y=H*(cam.ay+kin.c.dy)+by,X2=clamp(lerp(X,W*kinSpot.x,kinSpot.k),W*.14,W*.86),Y2=clamp(lerp(Y,H*kinSpot.y,kinSpot.k),H*.24,H*.74);
+  const Z=base*cam.zE,px=(ball.x-cam.x)*Z,py=(ball.y-cam.y)*Z,co=Math.cos(cam.rE),si=Math.sin(cam.rE),bx=px*co-py*si,by=px*si+py*co,X=W*(cam.ax+kin.c.dx)+bx,Y=H*(cam.ay+kin.c.dy)+by,X2=lerp(X,clamp(lerp(X,W*kinSpot.x,kinSpot.k),W*.14,W*.86),live),Y2=lerp(Y,clamp(lerp(Y,H*kinSpot.y,kinSpot.k),H*.24,H*.74),live);
   kin.c.dx+=(X2-X)/W;kin.c.dy+=(Y2-Y)/H;kin.p.dx+=(X2-X)/W;kin.p.dy+=(Y2-Y)/H;
-  const most=kinAhead(X2,Y2,dir)*Math.cos(slope)/(base*v*KIN_SEE*(1+.35*kinSpot.k));if(cam.zE>most)cam.zE=Math.max(.55-.07*kinSpot.k,most)}
+  const most=kinAhead(X2,Y2,dir)*Math.cos(slope)/(base*v*KIN_SEE*(1+.35*kinSpot.k));if(cam.zE>most)cam.zE=lerp(cam.zE,Math.max(.55-.07*kinSpot.k,most),live);
+  // En el momento grande de NORMAL se mueve, pero sin llegar tan lejos ni tan cerca como en los videos.
+  if(calm&&!camOwn())cam.zE=clamp(cam.zE,lerp(1,.74,live),lerp(1,1.18,live))}
 let blurC=null,smC=null,smD=null;
 /** Desenfoque de movimiento: copias del cuadro corridas según lo que acaba de moverse la cámara. */
 function kinBlur(ax,ay){if(!GFX.glow||!LV||!LV.moves||!kinOn()||mode==='rewind')return;const c=kin.c,p=kin.p,dr=clamp(c.r-p.r,-.5,.5),dz=clamp(Math.abs(c.z/p.z-1),0,.3),dx=(c.dx-p.dx)*W,dy=(c.dy-p.dy)*H,m=Math.abs(dr)*3+dz*4+Math.hypot(dx,dy)/60;if(m<.12)return;
@@ -3330,7 +3355,7 @@ function drawScene(t){if(!LV||!LV.scenes||!LV.scenes.length||!kinOn())return;con
   else{g.fillStyle=col(s);g.fillRect(0,0,W,H)}
   // La misma luz y los mismos garabatos de las escenas, al fondo, para que todo sea el mismo lugar.
   if(GFX.bg){g.globalAlpha=1;g.drawImage(escLight0(KIN_WORLD),0,0,W,H);g.strokeStyle=`hsl(${s.h},60%,${s.l+25}%)`;g.lineCap='round';for(let j=0;j<8;j++){const z=.25+.5*seed(j,51),X=((seed(j,52)*1.3*W-cam.x*base*z*.35)%(W*1.3)+W*1.3)%(W*1.3)-W*.15,Y=((seed(j,53)*1.3*H-cam.y*base*z*.3)%(H*1.3)+H*1.3)%(H*1.3)-H*.15,q=inOut((t-s.t-j*.06)/.9);if(q<=0)continue;g.save();g.translate(X,Y);g.rotate(seed(j,54)*6+Math.sin(t*.5+j)*.25+cam.rE*.5);const e=1+beat*.16;g.scale(e,e);g.globalAlpha=.8;g.lineWidth=(2+4*z)*base*1.2;escDoodle(Math.floor(seed(j,s.t+5)*6),H*(.03+.08*z),q);g.restore()}}
-  const f=(t-s.t)/.6;if(GFX.bg&&f<1&&s.word&&!kinNow().stunts.some(q=>q.k==='dive'&&Math.abs(q.t-s.t)<.8)){g.save();g.translate(W*.55,H*.45);g.rotate((i%2?-1:1)*(.25-.2*f));const z=(.7+7*f*f)*base;g.scale(z,z);g.font=fontAt(150);g.textAlign='center';g.textBaseline='middle';g.globalAlpha=.34*Math.sin(Math.PI*clamp(f,0,1));g.fillStyle=`hsl(${s.h},90%,72%)`;g.fillText(s.word,0,0);g.restore()}
+  const f=(t-s.t)/.6;if(GFX.bg&&f<1&&s.word&&(kinMax()||inBig(s.t))&&!kinNow().stunts.some(q=>q.k==='dive'&&Math.abs(q.t-s.t)<.8)){g.save();g.translate(W*.55,H*.45);g.rotate((i%2?-1:1)*(.25-.2*f));const z=(.7+7*f*f)*base;g.scale(z,z);g.font=fontAt(150);g.textAlign='center';g.textBaseline='middle';g.globalAlpha=.34*Math.sin(Math.PI*clamp(f,0,1));g.fillStyle=`hsl(${s.h},90%,72%)`;g.fillText(s.word,0,0);g.restore()}
   g.globalAlpha=1}
 // Jugar y dibujar las escenas (ver 07c-escenas.js).
 const escLane=s=>s.d.play==='carril'||s.d.play==='giro',escPlays=s=>s.d.play;
@@ -3509,7 +3534,7 @@ function escBack(s,t,p,drift=0,n=9,side=0){const gk=s.look?ESC_GARABATOS.findInd
   const fr=Math.floor(t*9);g.fillStyle=p.ink;for(let i=0;i<3;i++)if(seed(fr+i*7,11)>.55){g.globalAlpha=.09;g.fillRect(seed(Math.floor(fr/5)+i,12)*W,0,1.2,H)}
   g.globalAlpha=1}
 /** Cámara de la escena: en cada palabra se inclina para el otro lado y se acerca, con peso, y nunca se queda quieta. */
-function escCam(s,t){let i=-1,n=0;for(const m of s.marks)if(!m.bad){if(m.t>t)break;i=m.t;n++}const d=i<0?9:t-i,a=escSoft()*(1+.55*Math.min(1,combo/24)),k=1-Math.exp(-6*d)*Math.cos(5*d),side=n%2?1:-1,all=clamp((t-s.t0)/(s.t1-s.t0),0,1);return{n,d,all,r:(n?side*(2*k-1):0)*.036*a+Math.sin(t*.7)*.022*a,z:1+(.06*Math.exp(-6*d)*(1-Math.exp(-30*d))*1.4+.05*all)*a,x:Math.sin(t*.43)*W*.012*a,y:Math.cos(t*.37)*H*.014*a}}
+function escCam(s,t){let i=-1,n=0;for(const m of s.marks)if(!m.bad){if(m.t>t)break;i=m.t;n++}const d=i<0?9:t-i,a=(kinMax()?1:.12)*(1+.55*Math.min(1,combo/24)),k=1-Math.exp(-6*d)*Math.cos(5*d),side=n%2?1:-1,all=clamp((t-s.t0)/(s.t1-s.t0),0,1);return{n,d,all,r:(n?side*(2*k-1):0)*.036*a+Math.sin(t*.7)*.022*a,z:1+(.06*Math.exp(-6*d)*(1-Math.exp(-30*d))*1.4+.05*all)*a,x:Math.sin(t*.43)*W*.012*a,y:Math.cos(t*.37)*H*.014*a}}
 // ── Las escenas ──
 function drawVacio(s,t,p,c){const cx=W/2,by=H*.27,V=H*.62,F=y=>s.d.sube?H-y:y,dx=Math.min(W*.19,H*.42),side=q=>cx+(q*2-1)*dx,chars=s.ch||(s.ch=Array.from(s.text.replace(/\s/g,''))),ws=s.wd||(s.wd=s.text.split(' '));
   // Se cae cada vez más rápido: al principio flotas.
@@ -5086,8 +5111,8 @@ function render(t){
       ang+=(w.a||0);sc*=1+q*.18;if(powers.length)oy+=powPush(w.x+w.w*.5);
       // Disparadores de área y estilo de la letra: solo dibujo (la plataforma no se mueve y cerca de la bola no actúan).
       let fxA=wg?wg.al:1;const ahead=w.x-ball.x,safe=lyricSafe(ahead+w.w*.5,v);
-      const kn=w.hitT!==undefined&&kinOn(),kl=kn?kinLeft(t,w.hitT):0;
-      if(kn){if(!w.slam&&t>=w.hitT){w.slam=1;if(t-w.hitT<.1){kinPunch((w.key?.05:.018)*kinAmp(w.e),w.key?.018:.006);if(w.key)burst(w.x+w.w/2,w.y,10,200,30)}}
+      const kn=w.hitT!==undefined&&kinOn(),wordIn=kn&&(kinMax()||w.key&&inBig(w.hitT)),kl=wordIn?kinLeft(t,w.hitT):0;
+      if(kn){if(!w.slam&&t>=w.hitT){w.slam=1;if(wordIn&&t-w.hitT<.1){kinPunch((w.key?.05:.018)*kinAmp(w.e),w.key?.018:.006);if(w.key)burst(w.x+w.w/2,w.y,10,200,30)}}
         const kp=kinPose(w.line%4,Math.max(0,kl),w.ord%2?1:-1,kinAmp(w.e));ox+=kp.ox;oy+=kp.oy;ang+=kp.ang;sc*=kp.sc*(1+Math.min(0,kl))}
       else if(w.area&&w.area!=='none'&&!w.lit){const ae=areaEffect(w.area,areaFactor(ahead,v),w.areaAmt,w.seed);ox+=ae.ox;oy+=ae.oy;ang+=ae.ang;sc*=ae.sc;fxA=ae.alpha}
       if(p>=1){if(w.fx==='big'&&!w.lit)sc*=1+beat*.08*safe;else if(w.fx==='wave')oy+=Math.sin(t*3.2+w.ord*.9+w.line)*7*safe;else if(w.fx==='glitch'&&Math.sin(t*23+w.seed*40)>.93)ox+=(w.seed-.5)*22*safe}
@@ -5103,7 +5128,7 @@ function render(t){
       if(w.fx==='glitch'&&p>=1&&Math.sin(t*17+w.seed*31)>.86){const band=.25+.45*((t*7+w.seed*5)%1),sh=sp.c.height;g.globalCompositeOperation='lighter';g.globalAlpha=.5*crumbleFade*fxA;g.drawImage(sp.c,0,sh*band,sp.c.width,sh*.16,w.x-sp.pad+ox+((w.seed-.5)*30+6)*safe,w.y-sp.pad+dy+oy+sp.lh*band,sp.lw,sp.lh*.16);g.globalCompositeOperation='source-over'}
       if(w.lit){g.globalCompositeOperation='lighter';g.globalAlpha=((w.fx==='big'?.9:.5)*Math.exp(-1.5*age)+.14)*crumbleFade;g.fillStyle=`hsla(${(hue+w.ord*18)%360},100%,62%,1)`;g.fillRect(w.x+ox,w.y+dy+oy-3,w.w,2.5);g.globalCompositeOperation='source-over'}
       // Canales separados: al caer la palabra fuerte y al rematarla.
-      if(kn&&w.key&&GFX.glow){const since=w.rem?t-w.rem:t-w.hitT,k=since<.32&&since>-KIN_DUR?1-Math.max(0,since)/.32:0;if(k>0){const d=(w.rem?16:9)*k;g.globalCompositeOperation='lighter';g.globalAlpha=.75*k*fxA;g.drawImage(kinTint(sp,'cy','#00e5ff'),w.x-sp.pad+ox-d,w.y-sp.pad+dy+oy,sp.lw,sp.lh);g.drawImage(kinTint(sp,'mg','#ff2a6d'),w.x-sp.pad+ox+d,w.y-sp.pad+dy+oy,sp.lw,sp.lh);g.globalCompositeOperation='source-over'}}
+      if(kn&&w.key&&GFX.glow&&(wordIn||w.rem)){const since=w.rem?t-w.rem:t-w.hitT,k=since<.32&&since>-KIN_DUR?1-Math.max(0,since)/.32:0;if(k>0){const d=(w.rem?16:9)*k;g.globalCompositeOperation='lighter';g.globalAlpha=.75*k*fxA;g.drawImage(kinTint(sp,'cy','#00e5ff'),w.x-sp.pad+ox-d,w.y-sp.pad+dy+oy,sp.lw,sp.lh);g.drawImage(kinTint(sp,'mg','#ff2a6d'),w.x-sp.pad+ox+d,w.y-sp.pad+dy+oy,sp.lw,sp.lh);g.globalCompositeOperation='source-over'}}
       if(w.fragile&&crumbleFade>0){g.globalAlpha=(.28+.25*Math.sin(t*18+w.seed*9))*crumbleFade;g.strokeStyle='#ff647e';g.lineWidth=1.5/Z;g.beginPath();g.moveTo(w.x+w.w*.2,w.y+2);g.lineTo(w.x+w.w*.43,w.y+4);g.lineTo(w.x+w.w*.52,w.y+1);g.lineTo(w.x+w.w*.78,w.y+5);g.stroke()}
       if(p<1&&wipe){g.globalAlpha=.9;g.fillRect(w.x-sp.pad+sp.lw*rev-sp.pad*.6,w.y-4,3,(w.glyphH||w.F*CAPR)+8)}g.restore()}
 
@@ -5227,7 +5252,7 @@ function frame(now){
       else{cam.rot+=dtR*.012;cam.zoom+=(.36-cam.zoom)*dtR*.3;ball.y-=dtR*200;cam.y+=(ball.y-cam.y)*dtR}
       fx(dtR,t)}
   }catch(e){showErr('lógica',e)}
-  try{sane();if(coverOn())coverFrame(dtR);else{if(mode==='menu')tuneStep();render(t)}}catch(e){showErr('dibujo',e);try{g.restore();g.restore()}catch(_){}}
+  try{sane();if(coverOn())coverFrame(dtR);else{if(mode==='menu')tuneStep();else if(mode==='results')endTuneStep();render(t)}}catch(e){showErr('dibujo',e);try{g.restore();g.restore()}catch(_){}}
 }
 
 
@@ -6262,10 +6287,23 @@ function tuneToggle(){TUNE.off=!TUNE.off;store.set('pulso-callada',TUNE.off?1:0)
 function tuneStep(){if(TUNE.want&&AC.state==='running'){TUNE.want=false;if(!tuneAlive())tuneGo(TUNE.pos)}
   if(tuneAlive()&&(TUNE.el?TUNE.el.ended:tunePos()>TUNE.S.duration+1))tuneJump(1)}
 /** RASTER abrió su menú de pausa. */
-function tuneHold(on){TUNE.held=on;if(mode!=='menu')return;if(on)tuneStop();else tuneGo(TUNE.pos)}
+function tuneHold(on){TUNE.held=on;if(mode==='results')endTuneHold(on);if(mode!=='menu')return;if(on)tuneStop();else tuneGo(TUNE.pos)}
 /** La pestaña se escondió: se detiene el reloj del audio y al volver sigue donde iba. */
-function tuneSleep(on){if(mode==='menu'&&AC)try{on?AC.suspend():AC.resume();if(tuneAlive()&&TUNE.el)on?TUNE.el.pause():TUNE.el.play().catch(()=>{})}catch(e){}}
+function tuneSleep(on){if((mode==='menu'||mode==='results')&&AC)try{on?AC.suspend():AC.resume();if(tuneAlive()&&TUNE.el)on?TUNE.el.pause():TUNE.el.play().catch(()=>{})}catch(e){}}
 function tuneShow(){const {song:s,base:d}=tuneNow();$('npT').textContent=(s||d).title;$('npA').textContent=s?s.artist||'TU CANCIÓN':baseStyle(d)+' · '+d.bpm+' BPM';$('npPlay').classList.toggle('off',TUNE.off);$('npPlay').setAttribute('aria-label',TUNE.off?'Poner la música':'Callar la música')}
+// La música del menú final, compuesta para ese momento: entra cuando se apaga la canción y se repite hasta salir. Lleva el
+// pulso de la canción que se acaba de jugar (llevado a un paso tranquilo). Con buena nota es clara y con batería; con mala, suave.
+STYLES.final={kick:'x.......x..x....',snare:'........x.......',hat:'..x...x...x...x.',bass:'0.....0...5...8.',arp:'0.2.1.3.2.1.3.2.',cut:1050,
+  kit:['soft','rim','hat'],bassI:'sub',arpI:'bell',leadI:'flute',lead:['4...5...7.......','5...4...2.4.....','7...9...b...9...','7.......5...4...','4...5...7...9...','b...9...7.......','5...7...5.4.2...','5...............']};
+const END_TUNE={at:0,bus:null,S:null,good:true};
+function endSong(bpm,good){while(bpm<76)bpm*=2;while(bpm>=112)bpm/=2;const P=good?['F','G','Em','Am','F','G','C','C']:['Am','F','C','G','Am','F','G','G'],sec=(bars,layers)=>({name:'',bars,layers,prog:P});
+  return prepareSynth({id:'final',title:'',artist:'',bpm,style:'final',scale:'C',sections:good?[sec(8,'pa'),sec(8,'khbpa'),sec(16,'khbpam'),sec(8,'pam')]:[sec(8,'pa'),sec(8,'bpa'),sec(8,'bpam')]})}
+/** La pide el menú final; suena cuando la canción ya bajó. */
+function endTuneSoon(rank){END_TUNE.good='SAB'.includes(rank);END_TUNE.at=performance.now()+2400;END_TUNE.bus=null}
+function endTuneStep(){if(!AC||AC.state!=='running'||TUNE.off||TUNE.held)return;const E=END_TUNE;
+  if(E.at&&performance.now()>=E.at||E.bus&&E.bus===bus&&audioClockNow()-T0>E.S.duration){E.at=0;stopAudio();E.bus=bus=newBus();slowReal=slowDebt=0;songStartAt=T0=AC.currentTime+.12;E.S=endSong(LV&&LV.grid?LV.grid.bpm:96,E.good);
+    bus.out.gain.value=.0001;bus.out.gain.setTargetAtTime(.6,AC.currentTime,.7);startSynthPlayback(E.S,0)}}
+function endTuneHold(on){if(on){if(END_TUNE.bus&&END_TUNE.bus===bus)stopAudio();END_TUNE.bus=null}else END_TUNE.at=performance.now()+250}
 $('npPrev').onclick=()=>tuneJump(-1);$('npNext').onclick=()=>tuneJump(1);$('npPlay').onclick=tuneToggle;
 // El perfil de quien juega: nombre, dibujo, nivel y lo que ha hecho. Vive en este navegador, sin cuenta.
 const PF=Object.assign({n:'',a:0},store.get('pulso-perfil')||{});

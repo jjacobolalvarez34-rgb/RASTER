@@ -666,10 +666,10 @@ El dueño quiere que RASTER "ya quede funcionando como producto mínimo". Antes 
 - (2027-01-01, noche, pedidos del dueño; en este orden; dio el pase)
   0. [revisado, Paso 305; falta decidir el terreno del rally] **DAKART, comparar todos los modos.** La travesía se le sintió mejor que el rally, en lo visual y quizá en las mecánicas, y no sabe por qué. Revisar qué se metió en un modo y no en el otro, explicárselo y corregir lo que no deba ser distinto.
      - [Decidir] **Darles más relieve a las etapas 4, 5, 7, 8, 9, 10, 12 y 13 del rally.** Suben y bajan entre 0 y 34 metros por kilómetro; la travesía, 79 en promedio. Cambiar la forma de la tierra cambia etapas que ya le gustaron, así que va con su permiso.
-  1. [hecho, Paso 305; falta que él lo maneje y armar el paquete 1.1.1 de la Tienda] **DAKART, cabina:** el manubrio le gustó; el temblor se queda. Falta que al meter cambios la mano se mueva a la palanca, y que quien maneja quede un poquito más alto, para ver más. Después, la trabada al caer, el lag y las llantas, y armar el paquete para la Tienda.
-  2. [ ] **PULSO, la cámara marea.** Se acerca y se aleja demasiado y tiembla demasiado, desde el inicio. «Cuando estaba estático era mejor». Quiere la cámara quieta, y movimiento solo en alguna parte, nunca desde el comienzo.
-     - [ ] (mismo día) **Las letras que aparecen en el modo normal** se repiten demasiado: «me gusta, pero se spamea mucho». Solo en momentos importantes, o mejor ninguna.
-     - [ ] (mismo día) **Música para el menú del final**, el que sale al acabar un nivel.
+  1. [hecho, Paso 305; paquete 1.1.1 en `dist/para-subir/juegos-dakart-1.1.1`; falta que él lo maneje y lo suba] **DAKART, cabina:** el manubrio le gustó; el temblor se queda. Falta que al meter cambios la mano se mueva a la palanca, y que quien maneja quede un poquito más alto, para ver más. Después, la trabada al caer, el lag y las llantas, y armar el paquete para la Tienda.
+  2. [hecho, Paso 306; falta que él lo juegue] **PULSO, la cámara marea.** Se acerca y se aleja demasiado y tiembla demasiado, desde el inicio. «Cuando estaba estático era mejor». Quiere la cámara quieta, y movimiento solo en alguna parte, nunca desde el comienzo.
+     - [hecho, Paso 306] (mismo día) **Las letras que aparecen en el modo normal** se repiten demasiado: «me gusta, pero se spamea mucho». Solo en momentos importantes, o mejor ninguna.
+     - [hecho, Paso 306; falta que él la oiga] (mismo día) **Música para el menú del final**, el que sale al acabar un nivel.
   3. [ ] **DAKART en vivo, los reels:** escribir los guiones y grabarlos de una vez (autorizado).
   4. [ ] **APAGÓN, tráiler:** que explique mejor el juego; el de antes no se entiende. Con la música que le gustó.
   5. [Decidir] **APAGÓN, la guerra de prueba:** le parece chévere, pero no lo convence y no sabe por qué. **No se mete al juego todavía.** Buscar con él qué le falta.

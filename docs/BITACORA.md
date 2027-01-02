@@ -9578,3 +9578,21 @@ Falta correr todas las pruebas juntas: se hace al terminar la grabación del tr�
 **Cómo se probó:** 135 pruebas de la pantalla de DAKART en verde (cinco nuevas), tipos y estilo. Capturas de la palanca en nueve carros y de las llantas en dos, con los efectos reducidos encendidos. Las congeladas, medidas antes y después. No lo ha manejado una persona.
 
 **Qué sigue:** el paquete DAKART 1.1.1 para la Tienda, y después PULSO: cámara quieta, letras que aparecen y música del menú final.
+
+## 2027-01-01 — Paso 306: PULSO con la cámara quieta, y paquete 1.1.1 de DAKART
+
+**DAKART 1.1.1:** paquete armado en `dist/para-subir/juegos-dakart-1.1.1/`, con su catálogo. Se instaló desde una Tienda de prueba y abre sin errores. PULSO y APAGÓN quedaron idénticos a los publicados. Lo sube el dueño.
+
+**PULSO 2.30.0 (pedido: la cámara marea, las letras que aparecen cansan, música en el menú final):**
+
+- En NORMAL la cámara va en un solo plano, sin zoom ni giros y casi sin temblor. Solo se mueve en un momento por canción, el más fuerte de la segunda mitad, hasta 16 segundos.
+- La causa principal eran los giros del mapa cada cinco o seis segundos; el arreglo anterior los había dejado.
+- Las letras ya no entran volando, salvo la palabra fuerte de cada frase en ese momento.
+- El menú final tiene una pieza propia, con el pulso de la canción jugada.
+- AL MÁXIMO queda igual, para los videos.
+
+**Cómo se probó:** partida entera medida con el jugador automático en las cinco canciones incluidas: de 10 a 18 grados por segundo de giro a 0 fuera del momento grande. Pruebas de PULSO que toca el cambio, en verde. En Chrome, con los efectos reducidos encendidos: la música entra, se repite y se apaga al salir. No lo ha jugado una persona.
+
+**Falta:** armar el paquete de PULSO 2.30.0 para la Tienda. **Recordatorio:** quitar Find Your Flame antes de que PULSO sea público.
+
+**Qué sigue:** modo nocturno, la lista del dueño en `docs/PENDIENTES.md`: aviso de la transmisión en DAKART, multijugador y menú de APAGÓN, y el Rally 2027.
