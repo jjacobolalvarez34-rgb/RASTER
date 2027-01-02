@@ -9739,3 +9739,25 @@ Son 17 tomas del juego con su interfaz a la vista. Cada una lleva una frase cort
 **Pendiente del usuario:** verlo con sonido y decir si ahora sí se entiende el juego.
 
 **Qué sigue:** explicar la Gran Vela dentro del juego y que la ciudad se vea mejor o peor según cómo va.
+
+## 2027-01-02 — Paso 314: APAGÓN explica la Gran Vela y la ciudad se ve mejor o peor
+
+**Pedido del dueño:** no nota que la ciudad se vea mejor o peor según cómo va, y nunca ha construido la torre de energía porque no sabe cómo.
+
+**La Gran Vela:**
+- En *Región* hay una franja con los seis pasos y cuánto hay de cada uno: etapa Neón, dinero, material, energía que sobre, la obra y los doce meses prendida. El paso que sigue va marcado, con un botón para construirla.
+- Elías Toro, de Obras, avisa qué falta y cuándo ya alcanza. El tutorial muestra esa misma franja.
+- **Por qué no la había visto:** solo existe en la partida de diez años. En «Sin final» y por rondas ahora se dice con una frase. La regla no cambió; queda por decidir si se pone también en «Sin final».
+
+**La ciudad se ve como va,** según la confianza y poco a poco:
+- Baja: casas sin color, paredes sucias, tablas en las ventanas, menos faroles, huecos y basura en la calle, pasto seco.
+- Alta: pintura y pasto vivos, andenes limpios y matas en las ventanas.
+- En 50 se ve igual que antes.
+
+**El paquete de APAGÓN 0.10.0** en `dist/para-subir/juegos-2027-01-02/` se rehízo con esto.
+
+**Cómo se probó:** las 46 pruebas del juego en verde, con una nueva de la Gran Vela; tipos y estilo limpios. Fotos de un pueblo y de una ciudad en Neón con confianza 15, 50 y 85, también con efectos reducidos. Con la cámara en movimiento, los cuadros por segundo bajan como mucho de 41 a 38. Las manchas de «mal» salían en los techos como camuflaje; se corrigió. La franja se vio solo en tamaño de computador, no en celular. No se probó jugando una partida completa.
+
+**Pendiente del usuario:** jugar y decir si ahora sí se nota; decidir lo de la Gran Vela en «Sin final».
+
+**Qué sigue:** medir por qué la entrada de APAGÓN va entrecortada.

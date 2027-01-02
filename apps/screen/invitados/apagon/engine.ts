@@ -67,11 +67,14 @@ for (let i = 1; HEX.length < 160; i++) { const x = ((i * 0.7548776662) % 1) * 2 
 export interface Ghost { kind: string; lot: number; ok: boolean; seed: number }
 export interface Stats { mode: 'mueve' | 'afina' | 'quieto'; ms: number; scaleMove: number; scaleStill: number; samples: number; cubes: number }
 
+/** Qué tan cuidada se ve la ciudad: -1 con 20 de confianza o menos, 0 con 50 y 1 con 80 o más. */
+export const careOf = (confidence: number): number => Math.max(-1, Math.min(1, (confidence - 50) / 30));
+
 export class Engine {
   readonly gl: GL; readonly cam = new Camera();
   readonly stats: Stats = { mode: 'mueve', ms: 0, scaleMove: 0.85, scaleStill: 1, samples: 0, cubes: 0 };
   /** Era que se ve: cambia despacio, para que el paso de etapa se note. */
-  era = 1; eraTo = 1; cold = 0; coldTo = 0; mood = 0.85; moodTo = 0.85; dim = 1; dimTo = 1;
+  era = 1; eraTo = 1; cold = 0; coldTo = 0; mood = 0.85; moodTo = 0.85; care = 0; careTo = 0; dim = 1; dimTo = 1;
   hover = -1; select = -1; ghost: Ghost | null = null; hoverBad = false;
   time = 30; traffic = 1; calm = false;
   private readonly p: Record<'cube' | 'depth' | 'ground' | 'sky' | 'spark' | 'mover' | 'blur' | 'final' | 'noise' | 'taa' | 'copy' | 'frame' | 'ghost', Prog>;
@@ -223,9 +226,10 @@ export class Engine {
     const other = this.city?.id !== c.id || this.world?.seed !== w.seed;
     this.world = w; this.city = c; this.eraTo = c.era; this.coldTo = w.tick < 4 ? 0 : winter(w) < 1 ? winter(w) * 0.6 : 1;
     this.moodTo = Math.max(0.05, Math.min(0.96, c.confidence < 50 ? 0.12 + ((c.confidence - 12) / 38) * 0.6 : 0.72 + (c.confidence - 50) * 0.006));
+    this.careTo = careOf(c.confidence);
     if (this.calm !== options.calm) { this.calm = options.calm; this.sparksDirty = true; }
     this.traffic = Math.min(1.6, 0.35 + c.people / 1500);
-    if (other) { this.era = c.era; this.cold = this.coldTo; this.mood = this.moodTo; }
+    if (other) { this.era = c.era; this.cold = this.coldTo; this.mood = this.moodTo; this.care = this.careTo; }
     const tk = `${w.seed}/${c.id}`;
     if (tk !== this.terrainKey) { this.terrainKey = tk; this.terrain(c); }
     const land = `${c.era}${bridged(c) ? 1 : 0}${c.lost?.join() ?? ''}`, builtNow = c.lots.map((id) => id > 0); let ground = other || land !== this.landKey; this.landKey = land;
@@ -409,9 +413,9 @@ export class Engine {
     const gl = this.gl, det = this.det, fr = frustum(m.VP); gl.bindFramebuffer(gl.FRAMEBUFFER, o.f); gl.viewport(0, 0, o.w, o.h); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.CULL_FACE);
     const p = this.skin(this.p.cube.use()); p.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).t('sh', 0, this.tShadow).t('at', 1, this.tAtlas).t('lu', 2, this.tLight).t('no', 3, this.tNoise).t('lm', 4, this.tMap);
     const list: [number, number][] = []; for (let l = 0; l < LOTS; l++) { const q = this.lots[l]!, h = Math.max(q.main?.top ?? 1, q.crane ? q.craneTop : 0) / 2; if (sees(fr, lotX(l), h, lotZ(l), Math.hypot(20, h, 20))) list.push([Math.hypot(lotX(l) - m.eye[0], lotZ(l) - m.eye[2], m.eye[1]), l]); }
-    list.sort((a, b) => a[0] - b[0]); let count = 0;
+    list.sort((a, b) => a[0] - b[0]); let count = 0; const care = this.staged ? 0 : this.care;
     for (const [d, l] of list) {
-      const q = this.lots[l]!; p.f('uS', q.lit, q.wear, q.lit > 0.05 ? q.lit : 0, 0).f('uTint', ...q.tint);
+      const q = this.lots[l]!; p.f('uS', q.lit, q.wear, q.lit > 0.05 ? q.lit : 0, care).f('uTint', ...q.tint);
       this.draw(p, q, l, (k) => { const n = this.cam.now.dist > 1000 ? k.big : full ? (d > 230 ? Math.max(k.big, Math.floor(k.n * 0.7)) : k.n) : d < 170 * det ? k.n : Math.max(k.big, Math.floor(k.n * (d < 260 * det ? 0.75 : 0.45))); count += n; return n; });
     }
     p.f('uTint', 0, 0, 0, 0);
@@ -427,7 +431,7 @@ export class Engine {
       this.drawWin(p); gl.frontFace(gl.CCW); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     }
     gl.disable(gl.CULL_FACE);
-    const g = this.skin(this.p.ground.use()); g.f('uSea', this.staged ? this.sea : COAST - this.shift[1]); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
+    const g = this.skin(this.p.ground.use()); g.f('uSea', this.staged ? this.sea : COAST - this.shift[1]); g.m('VP', m.VP).m('LVP', this.LVP).f('eye', ...m.eye).f('L', ...this.L).f('Lc', ...this.Lc).f('uCity', CITY).f('uEra', this.era).f('uTraffic', this.traffic).f('uCare', care).t('sh', 0, this.tShadow).t('no', 3, this.tNoise).t('lm', 4, this.tMap).t('tG', 5, this.tG).t('tW', 6, this.tW).t('tO', 7, this.tO);
     gl.uniform1fv(g.u('rv'), this.river); gl.bindVertexArray(this.plane); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
     this.skin(this.p.sky.use()).f('F', ...m.F).f('R', ...m.R).f('U', ...m.U).f('ta', m.as / m.t, 1 / m.t).f('uSun', ...this.look.dir).t('no', 3, this.tNoise); this.tri();
   }
@@ -520,8 +524,8 @@ export class Engine {
       const g = q.growTo - q.grow; if (q.grow > 1.5) q.grow = q.growTo; else if (Math.abs(g) > 0.002) { busy = true; q.grow += g * k * 0.6; } else q.grow = q.growTo;
     }
     const slide = (a: number, b: number, sp: number): number => (Math.abs(b - a) < 0.004 ? b : a + (b - a) * (1 - Math.exp(-dt * sp)));
-    const was = [this.era, this.cold, this.mood, this.dim].join(); this.era = slide(this.era, this.eraTo, 0.9); this.cold = slide(this.cold, this.coldTo, 0.8); this.mood = slide(this.mood, this.moodTo, 0.7); this.dim = slide(this.dim, this.dimTo, 5);
-    if (was !== [this.era, this.cold, this.mood, this.dim].join()) busy = true;
+    const was = [this.era, this.cold, this.mood, this.care, this.dim].join(); this.care = slide(this.care, this.careTo, 0.5); this.era = slide(this.era, this.eraTo, 0.9); this.cold = slide(this.cold, this.coldTo, 0.8); this.mood = slide(this.mood, this.moodTo, 0.7); this.dim = slide(this.dim, this.dimTo, 5);
+    if (was !== [this.era, this.cold, this.mood, this.care, this.dim].join()) busy = true;
     this.look = lookAtEra(this.era, this.cold); if (this.hour) daylight(this.look, this.hour.at, this.hour.how);
     if (lamps) this.lampsDirty = true;
     this.restless = busy ? 0.6 : Math.max(0, this.restless - dt); if (busy) this.since = 0;

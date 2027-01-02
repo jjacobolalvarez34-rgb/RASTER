@@ -6,9 +6,9 @@ import { BLOCS, BLOC_NAME, PEOPLE, TICKS, debtOf, monthOf, pact, type City, type
 import { WORKING, balanceOf, creditOf, crewWage, feeOf, rateOf, siegeOn, spillOf, weights } from './economy.ts';
 import { loadOf } from './grid.ts';
 import { EDGE_NAME, frontsOf, holdOf, inBand, pushOf } from './frontier.ts';
-import { MAX_HIRED, act, busy, canBuild, canOp, canUpgrade, crewPrice, crews, eraNeeds, giftPrice, pactMood, repairPrice, type Cmd } from './actions.ts';
+import { MAX_HIRED, act, busy, canBuild, canOp, canUpgrade, crewPrice, crews, eraNeeds, giftPrice, pactMood, priceOf, repairPrice, topUp, type Cmd } from './actions.ts';
 import { bestLot, wants, type Want } from './rivals.ts';
-import { NEAR, indexParts, nextVote, step, votesOf, waysOf, type IndexPart } from './index.ts';
+import { CANDLE, NEAR, indexParts, nextVote, step, votesOf, waysOf, type IndexPart } from './index.ts';
 
 export type Seat = 'hacienda' | 'obras' | 'barrios' | 'relaciones';
 export interface Adviser { id: Seat; name: string; role: string; looks: string }
@@ -52,6 +52,23 @@ export function planFor(w: World, c: City, x: { family: Family; id?: string }): 
   const list = KINDS.filter((k) => (x.id ? k.id === x.id : k.family === x.family && !k.side && !k.unique && k.id !== 'parque') && k.era <= c.era).sort((a, b) => b.era - a.era);
   for (const k of list) { if (!canBuild(w, c, k.id).ok) continue; const lot = bestLot(c, k.id); if (lot >= 0 && can(w, c, { t: 'build', id: k.id, lot })) return { t: 'build', id: k.id, lot }; }
   return null;
+}
+/** Un paso de la Gran Vela: cuánto hay de lo que pide. */
+export interface CandleStep { id: 'era' | 'money' | 'material' | 'energy' | 'work' | 'lit'; name: string; have: number; want: number; says: string; ok: boolean }
+/** La Gran Vela, paso a paso: qué pide, cuánto hay hoy y en cuál va. Lo cumplido antes de empezar la obra no se vuelve a pedir. */
+export function candleSteps(w: World, c: City): CandleStep[] {
+  const kd = kind('vela'), p = priceOf(w, c, kd), v = c.buildings.find((b) => b.kind === 'vela'), e = c.rep.flow.energy, up = !!v && v.work === 0;
+  // Mientras no esté prendida, su gasto todavía no sale en la cuenta: lo que importa es lo que sobra hoy.
+  const bought = c.stock.material < p.mat && c.money >= p.money + topUp(w, c, p) && !siegeOn(w, c, 'material'), spare = Math.max(0, e.made - e.need), uses = kd.uses?.energy ?? 0, lit = up && v.lit && v.hurt === 0 && !v.idle, built = v ? (up ? kd.months : clamp(kd.months - Math.ceil(v.work / TICKS), 0, kd.months)) : 0;
+  const q = (id: CandleStep['id'], name: string, have: number, want: number, says: string, ok = have >= want): CandleStep => ({ id, name, have: ok ? want : Math.min(have, want), want, says, ok });
+  return [
+    q('era', `Etapa ${ERAS[kd.era - 1]!.name}`, c.era, kd.era, c.era >= kd.era ? 'Ya llegaste' : `Vas en ${ERAS[c.era - 1]!.name}`),
+    q('money', 'Dinero', c.money, p.money, v ? 'Pagado' : `${n0(Math.min(c.money, p.money))} de ${n0(p.money)}`, !!v || c.money >= p.money),
+    q('material', 'Material', c.stock.material, p.mat, v ? 'Entregado' : `${n0(Math.min(c.stock.material, p.mat))} de ${n0(p.mat)}${bought ? '. Lo demás se compra' : ''}`, !!v || bought || c.stock.material >= p.mat),
+    q('energy', 'Energía que sobre', spare, uses, lit ? 'Le alcanza' : `${n0(Math.min(spare, uses))} de ${n0(uses)}`, lit || spare >= uses),
+    q('work', 'La obra', built, kd.months, v ? (up ? 'Terminada' : `${String(built)} de ${months(kd.months)}`) : `Tarda ${months(kd.months)}`, up),
+    q('lit', 'Prendida sin parar', c.candle, CANDLE, `${String(c.candle)} de ${months(CANDLE)}${up && !lit ? '. Está apagada' : ''}`, c.candle >= CANDLE),
+  ];
 }
 /** El mundo entero es JSON: copiarlo así sirve en cualquier parte. */
 const copyOf = (w: World): World => JSON.parse(JSON.stringify({ ...w, news: [] })) as World;
@@ -98,6 +115,12 @@ export function adviceOf(w: World, c: City): Advice[] {
   if (wear > 0.22 && c.policy.care < 2 && c.money > 90 * era2) add({ by: 'obras', key: 'care', weight: 1.6 + wear * 4, title: 'Sube el mantenimiento a fondo', why: `El desgaste promedio va en ${n0(wear * 100)} %. Lo gastado rinde menos y se daña más.`, look: { desk: 'people', mark: 'care' }, cmd: { t: 'care', v: 2 } });
   const lost = c.buildings.filter((b) => !b.work && !b.idle && spillOf(c, b.lot) > 0.2);
   if (lost.length > 4) { const cmd = planFor(w, c, { family: 'trade' }); if (cmd) add({ by: 'obras', key: 'reach', weight: 1.3 + lost.length * 0.05, title: `${nameOf(c, cmd)} cerca de lo que queda lejos`, why: `${String(lost.length)} edificios pierden más de 20 % en el viaje.`, look: { layer: 'reach', lot: lost.sort((a, b) => spillOf(c, b.lot) - spillOf(c, a.lot))[0]!.lot }, cmd, family: 'trade' }); }
+  // La Gran Vela solo gana la partida de diez años. Se dice desde que empieza Neón: qué falta, con su cifra.
+  if (w.mode === 'partida' && c.era === 4) {
+    const v = c.buildings.find((b) => b.kind === 'vela'), need = candleSteps(w, c).find((s) => !s.ok && s.id !== 'work' && s.id !== 'lit'), cmd = v || need ? null : planFor(w, c, { family: 'power', id: 'vela' }), look: Look = { desk: 'region', mark: 'vela' };
+    if (cmd) add({ by: 'obras', key: 'vela', weight: 5.2, title: 'Construye la Gran Vela', why: `Ya alcanza para todo. Son ${months(kind('vela').months)} de obra, y ${months(CANDLE)} prendida ganan la partida.`, look, family: 'power', cmd });
+    else if (!v && need) add({ by: 'obras', key: 'vela', weight: 2.4, title: need.id === 'energy' ? 'Deja energía libre para la Gran Vela' : 'Ahorra para la Gran Vela', why: `${need.name}: ${need.says}. Prendida ${months(CANDLE)}, ganas.`, look, family: need.id === 'energy' ? 'energy' : 'power' });
+  }
   if (c.era < 4 && !c.eraWork && can(w, c, { t: 'advance' })) add({ by: 'obras', key: 'advance', weight: 5, title: `Empieza la obra mayor a ${ERAS[c.era]!.name}`, why: `Ya están los ${String(eraNeeds(c).length)} requisitos. Tarda ${months(ERAS[c.era]!.months)}.`, look: { desk: 'people', mark: 'folk' }, cmd: { t: 'advance' } });
 
   // ---------- Hacienda ----------

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCS, CENTER, DOCTRINES, ERAS, EVENTS, GOALS, KINDS, LOTS, OPS, PERKS, RES, ROUNDS, ROUND_MONTHS, SIDE, TICKS, act, addMod, around, at, bankOf, bestLot, canPlace, choose, debtOf, edgeOf, far, freeLots, fundLesson, busy, crews, eraNeeds, LESSONS, growLesson, goalOf, haul, inBand, inward, isOpen, kind, lostAt, makeTerrain, makeWorld, monthOf, nextTier, opensAt, place, priceOf, roadPrice, roadTo, roadsOf, siteOf, smokeAt, step, stepFrontier, takePerk, think, upkeepOf, wants, wayOut, widen, wonBy, type City, type World,
   REIGN, indexOf, rankOf, waysOf,
-  CABINET, REST, adviceOf, gapOf, markAdvice, pickAdvice, shortcut, whatIf,
+  CABINET, REST, adviceOf, candleSteps, gapOf, markAdvice, pickAdvice, shortcut, whatIf,
 } from './index.ts';
 import { play } from './sim.ts';
 
@@ -346,6 +346,17 @@ describe('APAGÓN: el gabinete', { timeout: 40000 }, () => {
     shortcut(w, c); adviceOf(w, c); gapOf(w, c);
     expect(JSON.stringify(w)).toBe(before);
     expect(whatIf(w, c, { t: 'demolish', lot: LOTS + 5 })).toBeNull();
+  });
+  it('la Gran Vela dice paso a paso qué falta, y el consejo la construye cuando alcanza', () => {
+    const w = at(5, 30), c = you(w), ok = (): string => candleSteps(w, c).filter((s) => s.ok).map((s) => s.id).join();
+    expect(candleSteps(w, c).map((s) => s.id)).toEqual(['era', 'money', 'material', 'energy', 'work', 'lit']);
+    c.era = 1; expect(ok()).not.toContain('era'); expect(adviceOf(w, c).some((a) => a.key === 'vela')).toBe(false);
+    w.mode = 'partida'; c.era = 4; c.money = 300; expect(adviceOf(w, c).find((a) => a.key === 'vela')).toMatchObject({ title: 'Ahorra para la Gran Vela' });
+    c.money = 99999; c.stock.material = 10; expect(candleSteps(w, c)[2]).toMatchObject({ ok: true, says: '10 de 520. Lo demás se compra' }); c.stock.material = 9999; c.rep.flow.energy.made = c.rep.flow.energy.need + 200; expect(ok()).toBe('era,money,material,energy');
+    const a = adviceOf(w, c).find((x) => x.key === 'vela')!; expect(a.cmd).toMatchObject({ t: 'build', id: 'vela' }); expect(act(w, 0, a.cmd!).ok).toBe(true);
+    c.money = 0; c.stock.material = 0; expect(ok()).toContain('era,money,material'); expect(candleSteps(w, c)[4]!.have).toBeLessThan(8);
+    const v = c.buildings.find((b) => b.kind === 'vela')!; v.work = 0; v.lit = true; c.candle = 5; expect(ok()).toBe('era,money,material,energy,work'); expect(candleSteps(w, c)[5]!.says).toBe('5 de 12 meses');
+    w.mode = 'infinito'; expect(adviceOf(w, c).some((x) => x.key === 'vela')).toBe(false);
   });
   it('un consejo rechazado no se repite enseguida', () => {
     const w = at(5, 40), c = you(w), a = pickAdvice(w, c)!;

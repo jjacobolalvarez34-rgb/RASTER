@@ -115,7 +115,7 @@ Cada persona gobierna una de las cuatro ciudades desde su computador. Las que fa
 - **Hegemonía:** en Neón, mover 42 % del dinero de la región durante seis meses.
 - **La Liga:** cuatro presidencias. Se vota cada año desde el cuarto, con influencia puesta a ciegas.
 - **Acreedor:** ser dueño de más de la mitad de la deuda de dos ciudades.
-- **La Gran Vela:** construirla y tenerla prendida doce meses seguidos.
+- **La Gran Vela:** construirla en Neón y juntar doce meses prendida; un mes apagada le resta uno. En Región salen los seis pasos (etapa, dinero, material, energía que sobre, obra y meses prendida) con lo que hay de cada uno, y Elías Toro avisa cuándo ya alcanza. Solo existe en este modo.
 - **A los diez años,** el índice más alto: economía, gente, confianza, presidencias y etapa.
 
 Al terminar, una gráfica muestra el índice de las cuatro ciudades mes a mes, cuándo se entró a cada etapa y en qué mes cambió la punta.
@@ -148,6 +148,7 @@ Se pierde con seis meses de confianza por debajo de 20, o con tres intervencione
 - **«¿Cómo alcanzo a la primera?»,** en la tabla de las cuatro: parte la distancia en lo que cuenta el índice y dice qué da más puntos hoy.
 - **«¿Y si…?»** prueba la orden en dos copias de la ciudad, con el mismo azar, y dice qué cambiaría. No cuenta sucesos ni lo que hagan las rivales, y lo avisa. También sale al escoger un edificio.
 - **De cerca** los edificios muestran tableros de concreto, marcos, persianas y gente en las ventanas, y la calle tiene grietas, tapas y cebras. En Neón los letreros alumbran menos para que se vean los cortes.
+- **La ciudad se ve como va.** Según la confianza, poco a poco: con 20 o menos las casas pierden color, las paredes se ensucian, hay tablas en las ventanas, huecos y basura en la calle y pasto seco; con 80 o más la pintura y el pasto se ven vivos y hay matas en las ventanas. En 50 se ve como siempre.
 - **El invierno** no tapa la ciudad: las calles quedan despejadas, la nieve cubre los techos a medias y deja libre el borde, y el suelo va más oscuro que los techos.
 - **El humo** se ve como nubecitas encima de los lotes donde ya molesta; donde enferma hay dos y son más oscuras.
 - **Al mover la cámara** se dibuja con menos detalle lejos para no trabarse. Si el equipo va sobrado, el detalle vuelve solo.

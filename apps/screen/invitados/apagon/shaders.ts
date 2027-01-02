@@ -29,7 +29,7 @@ precision mediump float;void main(){}`;
 export const CUBE_FS = `${HEAD}${LIT}
 in vec3 w,lp;flat in vec3 N,Nw,S;flat in vec4 C,A;out vec4 O;
 uniform sampler2D at,lu,lm;uniform vec4 uS;uniform vec4 uTint;uniform float uCity;
-/* uS: luz del lote (0 a 1), desgaste, encendido de letreros, quieto */
+/* uS: luz del lote (0 a 1), desgaste, encendido de letreros, cómo se ve la ciudad (-1 descuidada, 0 normal, 1 cuidada) */
 vec3 paint(vec3 c){return mix(vec3(dot(c,vec3(.3,.55,.15))),c,TG[7].x)*TG[6];}
 vec3 pal(vec3 c){return c.r>=9.5?paint(vec3(c.r-10.,c.gb)):c.r<.5?mix(TM[0],TM[1],c.g):c.r<1.5?TM[2]*(.35+1.3*c.g):c.r<2.5?TM[3]:c.g<.25?TM[4]:c.g<.75?TM[5]:TM[6];}
 vec3 neon(float i,vec3 n){if(i<0.)return vec3(0);vec4 a=texelFetch(lu,ivec2(int(i),0),0),b=texelFetch(lu,ivec2(int(i),1),0);vec3 d=a.xyz-w;float q=dot(d,d);d/=sqrt(q);vec3 c=mix(vec3(dot(b.rgb,vec3(.33))),b.rgb,TP[1].x)*(.25+.75*TP[0].y)*b.a*2.0/(7.+q*.26);
@@ -61,6 +61,15 @@ void main(){float K=C.a,sd=A.x,on=step(A.y,uS.x*1.25-.02);vec3 n=N,b=pal(C.rgb),
  else if(K>7.5){vec2 br=q/vec2(.5,.25);br.x+=.5*mod(floor(br.y),2.);vec2 bf=fract(br);b*=1.-.22*max(step(bf.x,.10),step(bf.y,.16))*ce;b*=.86+.28*h1(floor(br)+sd);}
  /* La nieve no tapa el techo entero: deja libre el borde, se derrite por parches y en tejas, escalones y matas queda poca. Así cada edificio conserva su color. */
  if(n.y>.5){float ls=min(S.x,S.z),rm=min(S.x*.5-abs(lp.x),S.z*.5-abs(lp.z)),sn=snow(z.r*.6+z2.g*.5);sn*=ls>3.?smoothstep(.35,.75,rm)*mix(.35,1.,smoothstep(.40,.52,z.g*.6+z2.r*.4)):.42;if(soft)sn*=.62;b=mix(b,vec3(.74,.79,.85)*TG[7].z,sn);}else if(K<.5||K>7.5)b=mix(b,vec3(.6,.65,.7)*TG[7].z,TP[0].z*.6*smoothstep(1.5,.2,w.y+z2.r*1.2));
+ /* La ciudad que confía se pinta y pone matas en las ventanas. La que no, se descascara, se mancha desde el piso y clava tablas. */
+ if(abs(uS.w)>.02&&K<1.6||K>7.5&&abs(uS.w)>.02){float ba=max(-uS.w,0.),go=max(uS.w,0.),lu_=dot(b,vec3(.3,.55,.15));float wa=(1.-step(.5,abs(Nw.y)))*(soft?0.:1.);bool wall=wa>.5;
+  b=mix(b,vec3(lu_)*vec3(.98,.86,.70)*.74,ba*.62);
+  /* Chorreones que bajan y mugre que sube desde el andén: solo en las paredes. */
+  {float st2=texture(no,vec2(q.x*.21,q.y*.018)).r*.6+texture(no,vec2(q.x*.06,q.y*.05)).g*.4,mu=1.-smoothstep(0.,7.,w.y+z.r*6.-2.);b*=1.-wa*ba*(.62*smoothstep(.46,.66,st2)+.55*mu);}
+  b+=(b-lu_)*.42*go;b*=1.+.20*go;if(wall)b*=1.+.10*go*smoothstep(0.,1.2,w.y);
+  if(K>.5&&K<1.5&&wall){vec2 t2=vec2(2.6,3.),ci=floor(vec2(u.x,u.y)/t2);float h=h1(ci+sd*19.);
+   if(h<.34*ba){vec2 f2=fract(vec2(u.x,u.y)/t2);float pl=step(.10,fract(f2.y*5.))*step(.10,f2.x)*step(f2.x,.90)*step(.14,f2.y)*step(f2.y,.86);if(pl>.5){b=vec3(.20,.135,.080)*(.6+.7*h1(vec2(floor(f2.y*5.),h*50.)));E=vec3(0);g=0.;}}
+   else if(h>1.-.40*go&&cn>.05){vec2 f2=fract(vec2(u.x,u.y)/t2);float bo=step(.18,f2.x)*step(f2.x,.82)*step(.12,f2.y)*step(f2.y,.30);if(bo>.5){vec2 pt=floor(vec2(u.x,u.y)*7.);float pf=h1(pt+sd);b=f2.y<.18?vec3(.20,.10,.06):pf<.58?vec3(.07,.17,.05):pf<.80?vec3(.72,.42,.10):vec3(.70,.66,.58);g=0.;E*=.3;}}}}
  float vi=shade(w,Nw);
  vec3 I=Lc*vi*max(dot(Nw,L),0.)*2.6+haze(w.y)*1.6;
  vec3 lmC=texture(lm,w.xz/uCity+.5).rgb;
@@ -76,7 +85,7 @@ export const GROUND_VS = `${HEAD}
 layout(location=0)in vec2 p;uniform mat4 VP;out vec3 w;void main(){w=vec3(p.x,0.,p.y);gl_Position=VP*vec4(w,1);}`;
 export const GROUND_FS = `${HEAD}${LIT}
 in vec3 w;out vec4 O;
-uniform sampler2D tG,tW,tO,lm;uniform float rv[${SIDE + 4}];uniform float uEra,uCity,uTraffic,uSea;
+uniform sampler2D tG,tW,tO,lm;uniform float rv[${SIDE + 4}];uniform float uEra,uCity,uTraffic,uSea,uCare;
 /* tG: r construido, g luz, b camino por la izquierda, a camino por arriba. tW: r fértil, g veta, b bosque, a sin abrir. tO: color de aviso por lote. */
 const float P=34.;
 vec4 lot(vec2 i){if(any(lessThan(i,vec2(0)))||any(greaterThan(i,vec2(${SIDE - 1}.))))return vec4(0);return texelFetch(tG,ivec2(i),0);}
@@ -101,6 +110,11 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+${MID}.5,li=floor(lc),
    /* paso de cebra en cada esquina */ float zb=r3<.5?(r1>.5?step(10.3,k.y)*step(k.y,11.9)*step(.5,fract(e.x*.72+.1)):r2>.5?step(10.3,k.x)*step(k.x,11.9)*step(.5,fract(e.y*.72+.1)):0.):0.;b=mix(b,vec3(.30,.295,.28)*(.7+.5*z2.r),cn*paved*zb*.8);}
   else if(road<.5&&me.r>.5){vec2 tl=fract(g*.5);b*=1.-cn*.35*max(step(tl.x,.05),step(tl.y,.05));b*=1.+cn*.24*(h1(floor(g*.5))-.5);}
   else if(road<.5)b*=1.+cn*.7*(texture(no,g*1.1).g-.5);}}
+ /* El suelo también cuenta cómo va la ciudad: pasto seco, basura y huecos, o pasto verde, matas y andén limpio. */
+ {float ba=max(-uCare,0.)*float(in_),go=max(uCare,0.)*float(in_),De=D*zo,cn=clamp(1.7-De/150.,0.,1.);
+  if(road<.5&&tw.a<.5){b=mix(b,dot(b,vec3(.3,.55,.15))*vec3(1.42,1.14,.72),ba*.75);b=mix(b,b*vec3(.80,1.28,.66),go*.7);if(me.r>.5)b=mix(b,vec3(.060,.105,.040)*(.6+.8*z2.r),go*.55*smoothstep(.42,.56,z1.r*.5+z.g*.5));vec2 fi=floor(g*1.6);float fh=h1(fi);if(fh<.07*go*step(.48,z1.g)&&length(fract(g*1.6)-.5)<.36)b=mix(b,fh<.03*go?vec3(.62,.36,.09):vec3(.58,.55,.48),cn);}
+  else if(road>.5){if(dist>3.5)b*=1.+.28*go-.30*ba;else{float hu=smoothstep(.66,.72,z1.r*.55+z2.g*.45);b=mix(b,vec3(.050,.040,.032)*(.6+.8*z2.r),hu*ba*.85);gl*=1.-hu*ba;}}
+  vec2 ti=floor(g*1.15),tf=fract(g*1.15)-.5;float th=h1(ti+3.7),near_=road>.5?step(2.9,dist):me.r;tf+=(vec2(h1(ti+1.),h1(ti+2.))-.5)*.4;if(th<.20*ba*near_*step(.40,z1.g)&&max(abs(tf.x),abs(tf.y*1.5))<.24)b=mix(b,th<.07?vec3(.40,.38,.34):th<.13?vec3(.045,.045,.05):vec3(.26,.19,.11),cn);}
  float rd=river(g);float hw=9.+min(uSea<1000.?26.:5.,max(0.,max(abs(g.x),abs(g.y))-${(SIDE * 34) / 2 + 19}.)*.08);float wet=0.;
  if(rd<hw+3.4){float bank=rd+(z1.r-.5)*2.6;if(road>.5&&rd<hw+1.){b=mix(b,mix(vec3(.16,.11,.07),TM[0],paved)*(.75+.5*step(.1,fract(g.x*.5+g.y*.5))),.8);}else{b=mix(b,TG[3]*.8,smoothstep(hw+3.,hw+1.,bank));wet=smoothstep(hw+.5,hw-.4,bank);b=mix(b,TG[4]*(.6+.5*z.r),wet);}}
  /* Por la calle pasan carros: queda despejada, con la nieve a los lados. Y el suelo va más oscuro que los techos, para que no se peguen. */
@@ -109,7 +123,7 @@ void main(){vec2 g=w.xz;float D=length(eye-w);vec2 lc=g/P+${MID}.5,li=floor(lc),
  float vi=shade(w,vec3(0,1,0));vec3 I=Lc*vi*L.y*2.6*(1.-.5*wet)+haze(0.)*1.6;
  vec3 lmC=texture(lm,g/uCity+.5).rgb;I+=lmC*3.2;
  if(road>.5){
-  /* faroles: uno por cuadra a cada lado */ vec2 lp=vec2(e.x-2.6,k.y-1.),lq=vec2(k.x-1.,e.y-2.6);float po=0.;if(r1>.5)po+=exp(-dot(lp,lp)*.055);if(r2>.5)po+=exp(-dot(lq,lq)*.055);I+=TM[4]*po*1.6*mix(.12,1.,st)*max(me.g,.15);
+  /* faroles: uno por cuadra a cada lado */ vec2 lp=vec2(e.x-2.6,k.y-1.),lq=vec2(k.x-1.,e.y-2.6);float po=0.;if(r1>.5)po+=exp(-dot(lp,lp)*.055);if(r2>.5)po+=exp(-dot(lq,lq)*.055);/* y con la gente cansada, uno de cada dos faroles no se arregla */ po*=1.-max(-uCare,0.)*step(h1(li+floor(k*.04)),.5);I+=TM[4]*po*1.6*mix(.12,1.,st)*max(me.g,.15);
   /* luces de los carros sobre el piso */ float tr=r1*exp(-pow((e.x-1.7)*1.1,2.))+r2*exp(-pow((e.y-1.7)*1.1,2.));vec3 tc=mix(TM[4],vec3(1.,.09,.04),step(0.,r1>.5?a.x:a.y));E+=tc*tr*mix(.02,.5,st)*TG[7].y*(.3+1.2*z.g)*min(uTraffic,1.2)*paved;}
  vec3 c=b*I;if(wet>.01||gl>.01){vec3 nn=normalize(vec3((z1.r-.5)*.5,1.,(z1.g-.5)*.5));vec3 R=reflect(normalize(w-eye),nn);float fr=.06+.94*pow(1.-max(dot(-normalize(w-eye),vec3(0,1,0)),0.),4.);E+=haze(10.+R.y*170.)*fr*(wet*1.3+gl*.35)+lmC*wet*1.7*(.4+z1.g);}
  vec4 ov=in_?texelFetch(tO,ivec2(li),0):vec4(0);

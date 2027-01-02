@@ -84,8 +84,9 @@ Lista completa, por etapa. Se actualiza cada vez que algo se termina (y la bitá
     2. Estación de policía aparte del cuartel, que es militar.
     3. Mapa mucho más grande, si no daña la economía.
     4. Puentes y más diseños de vías; rutas óptimas y trancones, si no resulta demasiado.
-    5. No nota que la ciudad se vea mejor o peor según cómo va.
-    6. Nunca ha construido la torre de energía (la Gran Vela): no sabe cómo. El juego debe explicarlo mejor.
+    5. [hecho, Paso 314; falta que lo vea] No nota que la ciudad se vea mejor o peor según cómo va.
+    6. [hecho, Paso 314; falta que lo vea] Nunca ha construido la torre de energía (la Gran Vela): no sabe cómo. El juego debe explicarlo mejor.
+       - [Decidir] ¿La Gran Vela también en «Sin final»? Hoy solo existe en la partida de diez años, y por eso el dueño, que juega casi siempre sin final, no la ha visto.
     7. [hecho, Paso 313; falta que lo vea] Ya escogió música, así que el tráiler se puede volver a grabar con ella.
   - [ ] **DAKART, la largada (pedido del dueño, 2026-12-31):**
     1. [hecho, Paso 280] Grabar un gameplay en distintas cámaras, quizá una largada: que quien maneja mire a los lados y arranque. Aclaró después: del rally a campo abierto, no de las carreras, y buscando caminos propios en vez de seguir el marcado.
